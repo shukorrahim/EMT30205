@@ -584,6 +584,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:24px 0;font-size
 .hs-stage svg{display:block;width:100%;height:auto;background:#0D1317;border:4px solid var(--pipe);border-radius:6px}
 .hs-stage text{font-family:var(--body);fill:#D6DEE4}
 @media (max-width:700px){.hs-stage{overflow-x:auto;-webkit-overflow-scrolling:touch}.hs-stage svg{min-width:560px}}
+.hs>*{min-width:0}
 .hs-txt h3{margin:0 0 6px}
 .hs-txt ul{margin:6px 0;padding-left:20px}
 /* 6.3 loop */
@@ -603,6 +604,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:24px 0;font-size
 .room{display:block;width:100%;max-width:520px;height:auto;background:var(--panel2);border:1px solid var(--line);border-radius:6px;margin-top:8px}
 .room text{fill:var(--ink);font-family:var(--body)}
 .fan-b{transform-origin:0 0}
+.room.bn-map{max-width:100%;margin-bottom:10px}
 .chart{display:block;width:100%;height:auto;background:var(--panel2);border:1px solid var(--line);border-radius:6px;margin-top:8px}
 .chart text{fill:var(--ink2);font-family:var(--body)}
 /* 6.5 examples */
@@ -1052,7 +1054,7 @@ function liveUpd(){$$('[data-l]').forEach(e=>{const k=e.dataset.l;e.innerHTML=`$
 let bnK=0,bnTimer=null,acc={occ:1,T:31,empty:0};
 const BN=[
  ['Real-time data collection',()=>`<h3>1. Real-time data collection</h3><p style="margin:0">IoT collects data continuously, not once a day. These six readings update by themselves every two seconds:</p><div class="bn-tiles">${liveTiles()}</div>`],
- ['Remote monitoring',()=>`<h3>2. Remote monitoring</h3><p style="margin:0">Where are you? Choose a place: the readings are the same, live, from anywhere in the world.</p><div class="bn-where" id="bnWhere">${['In the lab','At home in Kangar','Overseas in Tokyo'].map((p,i)=>`<button class="chip" aria-pressed="${i===0}" data-p="${p}">${p}</button>`).join('')}</div><div class="bn-where">${['Mobile app','Web dashboard','Cloud server'].map((p,i)=>`<button class="chip" aria-pressed="${i===0}" data-d="${p}">${p}</button>`).join('')}</div><div class="hmi"><div class="hmi-title"><b id="bnDev">Mobile app</b><span class="meta" id="bnLoc">In the lab</span></div><div class="bn-tiles" style="padding:10px;margin:0">${liveTiles()}</div></div>`],
+ ['Remote monitoring',()=>`<h3>2. Remote monitoring</h3><p style="margin:0">Where are you? Choose a place: the readings are the same, live, from anywhere in the world.</p><div class="bn-where" id="bnWhere">${['In the lab','At home in Kangar','Overseas in Tokyo'].map((p,i)=>`<button class="chip" aria-pressed="${i===0}" data-p="${p}">${p}</button>`).join('')}</div><div class="bn-where">${['Mobile app','Web dashboard','Cloud server'].map((p,i)=>`<button class="chip" aria-pressed="${i===0}" data-d="${p}">${p}</button>`).join('')}</div><div class="scroll-x wide"><svg class="room bn-map" viewBox="0 0 700 230" id="bnMap" role="img" aria-label="Map: the lab with its sensors, the cloud, and where you are watching from"></svg></div><div class="pan-hint">↔ Swipe sideways to see the whole picture</div><div class="hmi"><div class="hmi-title"><b id="bnDev">Mobile app</b><span class="meta" id="bnLoc">In the lab</span></div><div class="bn-tiles" style="padding:10px;margin:0">${liveTiles()}</div></div>`],
  ['Reduces manual inspection',()=>`<h3>3. Reduces manual inspection</h3><p style="margin:0">No more walking round to check machine status, temperatures, rooms and energy use. Work out the time saved:</p>
    <div class="ctrl"><label>Machines <input type="range" id="bnM" min="2" max="40" value="12"> <b id="bnMv">12</b></label><label>Checks per day <input type="range" id="bnR" min="1" max="8" value="4"> <b id="bnRv">4</b></label></div>
    <div class="bn-scr"><div class="panel"><b>Without IoT</b><div class="bn-stat" id="bnH"></div><div id="bnHt" class="muted"></div></div><div class="panel"><b>With IoT</b><div class="bn-stat" style="color:var(--ok)">0 h walking</div><div class="muted">Every machine reports by itself all the time. A fault is seen within seconds, not at the next round.</div></div></div>`],
@@ -1075,8 +1077,29 @@ function bnChart(w){const W=560,H=230,x=k=>50+k*40,y=v=>200-v*18,vib=k=>1.2+Math
   let d='';for(let k=0;k<=w;k+=.25)d+=(k?'L':'M')+x(k).toFixed(1)+','+y(vib(k)).toFixed(1);h+=`<path d="${d}" stroke="#2F6FB5" stroke-width="3" fill="none"/>`;
   const wk=[...Array(49)].map((_,i)=>i/4).find(k=>vib(k)>=4.5);if(w>=wk)h+=`<circle cx="${x(wk)}" cy="${y(4.5)}" r="7" fill="#F0C04A" stroke="#B87F00" stroke-width="2"/>`;
   $('#bnChart').innerHTML=h;return {wk,v:vib(w)}}
+/* Remote monitoring map: lab (sensors) → cloud → where the viewer is. Schematic, not to scale. */
+let bnWhere='In the lab',bnDevice='Mobile app';
+function bnMap(){const g=$('#bnMap');if(!g)return;
+  const P={'In the lab':{x:150,d:'0 km',ms:'0.1 s',lab:'You are in the lab'},'At home in Kangar':{x:265,d:'about 10 km',ms:'0.2 s',lab:'Home, Kangar'},'Overseas in Tokyo':{x:600,d:'about 5,000 km',ms:'0.4 s',lab:'Tokyo, Japan'}};
+  const yc=x=>{const t=x/700;return (1-t)*(1-t)*215+2*(1-t)*t*150+t*t*215};
+  const pin=(x,c)=>{const y=yc(x);return '<path d="M'+x+','+y+' c-9,-14 -14,-20 -14,-28 a14,14 0 0 1 28,0 c0,8 -5,14 -14,28z" fill="'+c+'" stroke="#fff" stroke-width="2"/><circle cx="'+x+'" cy="'+(y-28)+'" r="5" fill="#fff"/>'};
+  const dev=(x,y)=>bnDevice==='Mobile app'?'<rect x="'+(x-12)+'" y="'+(y-22)+'" width="24" height="42" rx="5" fill="#222" stroke="#8A99A6" stroke-width="2"/><rect x="'+(x-8)+'" y="'+(y-16)+'" width="16" height="28" fill="#2F6FB5"/>'
+    :bnDevice==='Web dashboard'?'<rect x="'+(x-24)+'" y="'+(y-20)+'" width="48" height="30" rx="3" fill="#222" stroke="#8A99A6" stroke-width="2"/><rect x="'+(x-19)+'" y="'+(y-15)+'" width="38" height="20" fill="#2F6FB5"/><path d="M'+(x-32)+','+(y+14)+' h64 l-6,6 h-52z" fill="#8A99A6"/>'
+    :'<rect x="'+(x-16)+'" y="'+(y-26)+'" width="32" height="46" rx="3" fill="#34424D" stroke="#8A99A6" stroke-width="2"/>'+[0,1,2].map(k=>'<rect x="'+(x-11)+'" y="'+(y-21+k*14)+'" width="22" height="9" fill="#172028"/><circle cx="'+(x+6)+'" cy="'+(y-16.5+k*14)+'" r="2" fill="#3FB950"/>').join('');
+  const v=P[bnWhere],lx=95,ly=yc(lx),inLab=bnWhere==='In the lab',vx=inLab?150:v.x,vy=yc(vx),cx=380,cy=48,dy=vy-(inLab?100:58);
+  let h='<path d="M0,215 Q350,150 700,215 V230 H0Z" fill="#7FB37F" opacity=".45"/><path d="M0,215 Q350,150 700,215" fill="none" stroke="#5E8F5E" stroke-width="2"/>';
+  h+='<path d="M'+lx+','+(ly-96)+' Q'+((lx+cx)/2)+','+(cy-10)+' '+(cx-40)+','+(cy+6)+'" stroke="#2F6FB5" stroke-width="3" fill="none" class="flowline"/>';
+  h+='<path d="M'+(cx+40)+','+(cy+6)+' Q'+((cx+vx)/2+30)+','+(cy-10)+' '+vx+','+(dy-30)+'" stroke="#2F6FB5" stroke-width="3" fill="none" class="flowline"/>';
+  h+='<path d="M'+(cx-40)+','+(cy+18)+' a18,18 0 0 1 4,-34 a24,24 0 0 1 44,-8 a18,18 0 0 1 28,18 a14,14 0 0 1 -6,24z" fill="#4C6A8A" stroke="#8FB3D9" stroke-width="2"/><text x="'+(cx-2)+'" y="'+(cy+12)+'" text-anchor="middle" font-size="13" style="fill:#fff;font-weight:600">Cloud</text>';
+  h+='<rect x="'+(lx-30)+'" y="'+(ly-56)+'" width="60" height="42" rx="3" fill="#D9DCDF" stroke="#5B6771" stroke-width="2"/><path d="M'+(lx-34)+','+(ly-56)+' L'+lx+','+(ly-76)+' L'+(lx+34)+','+(ly-56)+'z" fill="#5B6771"/><line x1="'+(lx+18)+'" y1="'+(ly-66)+'" x2="'+(lx+18)+'" y2="'+(ly-90)+'" stroke="#5B6771" stroke-width="3"/><circle cx="'+(lx+18)+'" cy="'+(ly-92)+'" r="4" fill="#C22E29"/>';
+  h+='<rect x="'+(lx-20)+'" y="'+(ly-44)+'" width="12" height="12" fill="#2F6FB5"/><rect x="'+(lx+6)+'" y="'+(ly-44)+'" width="12" height="12" fill="#F0C04A"/>';
+  h+='<text x="'+lx+'" y="'+(ly+14)+'" text-anchor="middle" font-size="13" style="font-weight:600">UniMAP lab, Arau</text><text x="'+lx+'" y="'+(ly+29)+'" text-anchor="middle" font-size="12" class="dim">the sensors are here</text>';
+  Object.keys(P).filter(k=>k!=='In the lab').forEach(k=>{const p=P[k],on=k===bnWhere;h+=pin(p.x,on?'#C22E29':'#9AA3AA')+'<text x="'+p.x+'" y="'+(yc(p.x)+16)+'" text-anchor="middle" font-size="13" style="font-weight:'+(on?700:500)+'">'+p.lab+'</text>'});
+  h+=dev(vx,dy);
+  h+='<rect x="440" y="96" width="252" height="54" rx="4" fill="var(--panel2)" stroke="var(--line)"/><text x="452" y="118" font-size="14" style="font-weight:700">'+v.lab+' · '+bnDevice+'</text><text x="452" y="140" font-size="13">From the lab: '+v.d+' · delay ≈ '+v.ms+'</text>';
+  g.innerHTML=h}
 function bnShow(i){bnK=i;press($$('#bnTabs .chip'),$$('#bnTabs .chip')[i]);$('#bnBox').innerHTML=BN[i][1]();
-  if(i===1){$$('#bnWhere .chip').forEach(b=>b.onclick=()=>{press($$('#bnWhere .chip'),b);$('#bnLoc').textContent=b.dataset.p});$$('[data-d]').forEach(b=>b.onclick=()=>{press($$('[data-d]'),b);$('#bnDev').textContent=b.dataset.d})}
+  if(i===1){bnWhere='In the lab';bnDevice='Mobile app';bnMap();$$('#bnWhere .chip').forEach(b=>b.onclick=()=>{press($$('#bnWhere .chip'),b);$('#bnLoc').textContent=bnWhere=b.dataset.p;bnMap()});$$('[data-d]').forEach(b=>b.onclick=()=>{press($$('[data-d]'),b);$('#bnDev').textContent=bnDevice=b.dataset.d;bnMap()})}
   if(i===2){const c=()=>{const m=+$('#bnM').value,r=+$('#bnR').value,h=m*r*5/60;$('#bnMv').textContent=m;$('#bnRv').textContent=r;$('#bnH').textContent=h.toFixed(1)+' h walking a day';$('#bnHt').textContent=`${m} machines × ${r} checks × 5 minutes each. Between rounds a fault can go unseen for up to ${Math.round(24/r)} hours.`};$('#bnM').oninput=c;$('#bnR').oninput=c;c()}
   if(i===3){$('#bnOcc').onclick=()=>{acc.occ=acc.occ?0:1;acc.empty=0;$('#bnOcc').textContent=acc.occ?'🚶 Someone leaves the room':'🚶 Someone comes in';bnRoom()};$('#bnT').oninput=e=>{acc.T=+e.target.value;$('#bnTv').textContent=acc.T+' °C';bnRoom()};$('#bnT').value=acc.T;$('#bnTv').textContent=acc.T+' °C';bnRoom()}
   if(i===4){bnChart(0);let busy=false;$('#bnPlay').onclick=async()=>{if(busy)return;busy=true;let warned=false;
