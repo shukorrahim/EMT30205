@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#D9DCDF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1E252B" media="(prefers-color-scheme: dark)">
+<meta name="format-detection" content="telephone=no">
+<title>IoT Architecture and Components | Monitoring System Integration</title>
+<meta name="description" content="Chapter 7 of EMT30205: the building blocks of every IoT system. Sensors and actuators, devices (ESP32, ESP8266, Arduino, Raspberry Pi), gateways, wireless links (Wi-Fi, Bluetooth, Zigbee, LoRa, 4G/5G), MQTT and cloud platforms, and the user interface.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --canvas:#D9DCDF; --panel:#F3F4F5; --panel2:#E7E9EB; --ink:#1D2730; --ink2:#4B5661;
+  --line:#A3ACB3; --pipe:#5B6771; --sel:#1B5AA6; --sel-ink:#fff; --sel-soft:#DCE7F5;
+  --ok:#2E7A39; --warn:#B87F00; --alarm:#C22E29; --off:#9AA3AA;
+  --body:"Barlow", "Segoe UI", system-ui, sans-serif;
+  --cond:"Barlow Condensed", "Arial Narrow", "Segoe UI", sans-serif;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --canvas:#1E252B; --panel:#283037; --panel2:#313A42; --ink:#E3E7EA; --ink2:#A9B3BB;
+  --line:#56626B; --pipe:#8E9AA3; --sel:#71A6EA; --sel-ink:#0E1A27; --sel-soft:#233447;
+  --ok:#62BD6E; --warn:#E3B23F; --alarm:#EE6560; --off:#58636C;}}
+:root[data-theme="dark"]{
+  --canvas:#1E252B; --panel:#283037; --panel2:#313A42; --ink:#E3E7EA; --ink2:#A9B3BB;
+  --line:#56626B; --pipe:#8E9AA3; --sel:#71A6EA; --sel-ink:#0E1A27; --sel-soft:#233447;
+  --ok:#62BD6E; --warn:#E3B23F; --alarm:#EE6560; --off:#58636C;}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 64px);scroll-behavior:smooth;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--ink);font:400 17px/1.6 var(--body)}
+h1,h2,h3{font-family:var(--cond);font-weight:600;line-height:1.1;margin:0}
+p{margin:0 0 1em}
+button{font:inherit;color:inherit}
+a{color:var(--sel)}
+:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+img,svg{max-width:100%}
+button,a,input,label,select,[role=button]{touch-action:manipulation}
+
+/* Layout and nav */
+.layout{display:grid;grid-template-columns:minmax(0,1fr);min-height:100vh}
+@media (min-width:1080px){.layout{grid-template-columns:250px minmax(0,1fr)}}
+nav.side{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--panel);border-bottom:1px solid var(--line)}
+.side .brand{display:none}
+.side ol{list-style:none;margin:0;padding:8px 10px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin}
+.side a{display:block;white-space:nowrap;text-decoration:none;color:var(--ink2);font-size:15px;padding:6px 10px;border-radius:3px}
+.side a .n{font-family:var(--cond);font-weight:600;margin-right:6px;color:var(--ink2)}
+.side a.seen .n::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-left:5px;vertical-align:2px}
+.side a.here{background:var(--sel);color:var(--sel-ink)} .side a.here .n{color:var(--sel-ink)}
+.side .home{display:none}
+.side .home-m a{font-weight:600;color:var(--sel)}
+@media (min-width:1080px){
+  nav.side{height:100vh;height:100dvh;border-bottom:0;border-right:1px solid var(--line);overflow-y:auto;padding-bottom:20px}
+  .side .brand{display:block;padding:22px 18px 12px}
+  .side .brand b{display:block;font-family:var(--cond);font-size:22px;font-weight:700;line-height:1.1}
+  .side .brand span{font-size:14px;color:var(--ink2)}
+  .side .home{display:block;margin:0 18px 6px;font-size:14px}
+  .side .home-m{display:none}
+  .side ol{flex-direction:column;overflow:visible;padding:6px 10px}
+  .side a{white-space:normal}
+  .side .progress{margin:14px 18px 0;font-size:14px;color:var(--ink2)}
+}
+.side .progress{display:none}
+@media (min-width:1080px){.side .progress{display:block}}
+.bar{height:6px;background:var(--panel2);border-radius:3px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .4s}
+main{padding:0 20px 60px;min-width:0}
+.wrap{max-width:1040px;margin:0 auto}
+.prose{max-width:720px}
+
+/* Hero */
+header.hero{padding:44px 0 34px}
+.hero .back{font-size:15px;text-decoration:none;display:inline-block;margin-bottom:6px;padding:10px 0}
+.hero .course{font-size:16px;color:var(--ink2);margin-bottom:10px}
+.hero h1{font-size:clamp(44px,8vw,92px);font-weight:700;letter-spacing:-.01em}
+.hero h1 small{display:block;font-size:.34em;font-weight:500;color:var(--ink2);letter-spacing:0;margin-top:8px}
+.hero .by{margin-top:16px;color:var(--ink2);font-size:15px}
+.ticker{margin-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.ticker div{background:var(--panel);padding:10px 14px}
+.ticker .k{font-size:14px;color:var(--ink2)}
+.ticker .v{font-family:var(--cond);font-size:28px;font-weight:600}
+.lead{max-width:700px;font-size:19px;margin-top:24px}
+
+/* Sections */
+section.topic{padding:44px 0 20px;border-top:1px solid var(--line)}
+.topic h2{font-size:clamp(30px,4vw,42px);margin-bottom:18px;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;row-gap:6px}
+.topic h2 .n{font-size:.6em;color:var(--ink2);font-weight:600;min-width:2.2em}
+.topic h3{font-size:24px;margin:28px 0 10px}
+.note{background:var(--sel-soft);padding:12px 16px;border-radius:4px;font-size:16px;margin:16px 0}
+.note b{font-weight:600}
+.ask{border-left:4px solid var(--warn);background:var(--panel);padding:10px 14px;border-radius:0 4px 4px 0;margin:16px 0;font-size:16px}
+.ask b{font-family:var(--cond);font-size:18px;font-weight:600;color:var(--warn)}
+.ask details{margin-top:6px}.ask summary{cursor:pointer;color:var(--sel);font-weight:500}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:18px}
+.muted{color:var(--ink2)}
+.bm{color:var(--ink2);font-style:italic}
+.twocol{display:grid;grid-template-columns:1fr;gap:16px}
+@media (min-width:760px){.twocol{grid-template-columns:1fr 1fr}}
+.threecol{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:760px){.threecol{grid-template-columns:repeat(3,1fr)}}
+.twocol ul,.threecol ul{padding-left:20px;margin:0}
+.twocol h3,.threecol h3{margin-top:0;font-size:21px}
+.out{min-height:60px}
+.fb{min-height:26px;font-size:16px;margin-top:8px}
+.fb.good{color:var(--ok)}.fb.bad{color:var(--alarm)}
+
+/* Buttons */
+.btn{background:var(--panel);border:1px solid var(--pipe);border-radius:3px;padding:7px 14px;cursor:pointer;font-weight:500;font-size:15px;color:var(--ink)}
+.btn:hover{background:var(--panel2)}
+.btn.primary{background:var(--sel);color:var(--sel-ink);border-color:var(--sel)}
+.btn.danger{border-color:var(--alarm);color:var(--alarm)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.seg{display:inline-flex;border:1px solid var(--pipe);border-radius:3px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:var(--panel);padding:7px 14px;cursor:pointer;font-size:15px;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--sel);color:var(--sel-ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.chip{border:1px solid var(--pipe);background:var(--panel);border-radius:20px;padding:6px 14px;cursor:pointer;font-size:15px}
+.chip[aria-pressed="true"]{background:var(--sel);color:var(--sel-ink);border-color:var(--sel)}
+.chip.right{background:var(--ok);color:#fff;border-color:var(--ok)}.chip.wrong{background:var(--alarm);color:#fff;border-color:var(--alarm)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+input[type=range]{width:100%;accent-color:var(--sel)}
+
+/* Light diagrams */
+.diagram{margin:14px 0}
+.diagram svg{display:block;width:100%;height:auto;background:var(--panel2);border:1px solid var(--line);border-radius:6px}
+.diagram svg text{fill:var(--ink);font-family:var(--body)}
+.diagram svg .lb{font-family:var(--cond);font-weight:600}
+.diagram svg .dim{fill:var(--ink2)}
+.diagram figcaption{font-size:14px;color:var(--ink2);margin-top:8px;display:flex;gap:16px;flex-wrap:wrap}
+.diagram figcaption i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.scroll-x{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.pan-hint{display:none;font-size:12px;color:var(--ink2);text-align:center;padding:4px 0}
+@media (max-width:700px){.wide svg{min-width:720px}.pan-hint{display:block}.hmi .pan-hint{color:#8A99A6;background:#172028}}
+
+/* HMI screens (same as Chapter 1) */
+.hmi{--hb:#0D1317;--hp:#172028;--hbar:#222D35;--ht:#D6DEE4;--hd:#8A99A6;--hl:#34424D;--kv132:#5AA8FF;--kv33:#F0C04A;--cls:#E5484D;--opn:#3FB950;--val:#7FE3FF;
+  background:var(--hb);color:var(--ht);border:1px solid #000;border-radius:6px;overflow:hidden;box-shadow:0 0 0 4px var(--pipe);margin-top:12px;font-size:13px}
+.hmi-title{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--hbar);padding:6px 12px;border-bottom:1px solid #000;flex-wrap:wrap}
+.hmi-title b{font-family:var(--cond);font-size:16px;font-weight:600}
+.hmi-title .meta{color:var(--hd);font-variant-numeric:tabular-nums;white-space:nowrap}
+.hmi-nav{display:flex;gap:3px;background:var(--hp);padding:4px 6px;border-bottom:1px solid var(--hl);overflow-x:auto}
+.hmi-nav button,.hmi-nav span{background:transparent;border:1px solid var(--hl);color:var(--hd);padding:3px 12px;font-size:13px;border-radius:2px;cursor:pointer;white-space:nowrap}
+.hmi-nav [aria-pressed="true"]{background:#2F6FB5;color:#fff;border-color:#2F6FB5}
+.hmi-body{position:relative;min-width:0}
+.hmi svg{display:block;width:100%;height:auto}
+.hmi svg text{fill:var(--ht);font-family:var(--body)}
+.hmi svg .dim{fill:var(--hd)}
+.hmi svg .lb{font-family:var(--cond);font-weight:600}
+.vbox rect{fill:#000;stroke:var(--hl)}
+.vbox text{font-variant-numeric:tabular-nums;font-weight:600;fill:var(--val)!important}
+.hmi-foot{background:var(--hp);border-top:1px solid var(--hl);padding:6px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:38px;flex-wrap:wrap}
+.hmi-foot .alm{flex:1;padding:3px 8px;border-radius:2px;color:var(--hd);min-width:180px}
+.hmi-foot .alm.on{background:var(--cls);color:#fff;animation:hblink 1s steps(2) infinite}
+.hmi-foot .alm.okk{background:#1F5130;color:#fff}
+.hmi-foot .alm.step{background:#2F6FB5;color:#fff;font-size:14px}
+@keyframes hblink{50%{background:#7E1A1D}}
+.hmi-legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--hd);font-size:12px;padding:4px 10px 8px}
+.hmi-legend i{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:-1px;border-radius:50%}
+.hbtn{background:#2A3843;color:var(--ht);border:1px solid #4A5A66;border-radius:2px;padding:4px 12px;font-size:13px;cursor:pointer}
+.hbtn:hover{background:#34444F}.hbtn.go{background:#2F6FB5;border-color:#2F6FB5;color:#fff}.hbtn.red{background:#9E2A2E;border-color:#C23A3F;color:#fff}
+.hbtn[disabled]{opacity:.4;cursor:not-allowed}
+.hmi .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 10px;background:var(--hp);border-top:1px solid var(--hl);color:var(--hd)}
+.hmi .ctl label{display:inline-flex;gap:6px;align-items:center}
+.hmi .ctl input[type=range]{width:120px}
+.hlog{list-style:none;margin:0;padding:6px 10px;font:12px/1.5 Consolas,"Courier New",monospace;max-height:120px;overflow-y:auto;border-top:1px solid var(--hl)}
+.hlog li.a{color:#FF8A84}.hlog li.k{color:#7FE3A0}.hlog li.i{color:var(--val)}
+.flowline{stroke-dasharray:10 8;animation:flow .9s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-18}}
+.blink{animation:blinkf 1s steps(2) infinite}
+@keyframes blinkf{50%{opacity:.2}}
+.hmi .ln{transition:opacity .3s}
+.netsvg[data-sel] .ln:not(.on){opacity:.12}
+
+/* Flip cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:10px}
+.flip{perspective:800px;background:none;border:0;padding:0;cursor:pointer;height:170px;text-align:left}
+.flip .in{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}
+.flip.on .in{transform:rotateY(180deg)}
+.flip .f,.flip .b{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden;border-radius:4px;padding:14px;border:1px solid var(--line);display:flex;flex-direction:column;justify-content:center}
+.flip .f{background:var(--panel)}
+.flip .f b{font-family:var(--cond);font-size:26px;font-weight:600}
+.flip .f span{font-size:14px;color:var(--ink2)}
+.flip .b{background:var(--sel);color:var(--sel-ink);transform:rotateY(180deg);font-size:15px;line-height:1.4}
+
+/* Class game: name wheel */
+.wheelbox{display:grid;grid-template-columns:1fr;gap:20px;align-items:center;margin-top:10px}
+@media (min-width:860px){.wheelbox{grid-template-columns:1.1fr 1fr}}
+.wheelbox:fullscreen{background:var(--canvas);padding:30px;overflow:auto}
+.wheelbox:fullscreen .wheel{max-width:min(80vh,620px)}
+.wheel{position:relative;width:100%;max-width:480px;margin:0 auto;padding-top:14px}
+.wheel canvas{display:block;width:100%;height:auto;border-radius:50%;box-shadow:0 0 0 6px var(--pipe),0 8px 22px rgba(0,0,0,.25)}
+.wheel .ptr{position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:2;width:0;height:0;border-left:18px solid transparent;border-right:18px solid transparent;border-top:34px solid var(--alarm);filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.wheel .spin{position:absolute;left:50%;top:calc(50% + 7px);transform:translate(-50%,-50%);width:22%;aspect-ratio:1;border-radius:50%;border:4px solid #fff;background:#1D2730;color:#fff;font:700 clamp(16px,3vw,22px) var(--cond);letter-spacing:.05em;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.wheel .spin:hover{background:#2F3B46}
+.wheel .spin[disabled]{opacity:.7;cursor:wait}
+.winbox{text-align:center}
+.winner{font-family:var(--cond);font-size:clamp(38px,7vw,64px);font-weight:700;line-height:1.1;margin-top:4px;word-break:break-word}
+.winner.go{animation:win .7s ease-out}
+@keyframes win{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+#wNames{width:100%;margin-top:6px;font:16px/1.5 var(--body);padding:8px;border:1px solid var(--pipe);border-radius:3px;background:var(--panel);color:var(--ink)}
+/* Key idea, teaching tips, jargon buster */
+.key{font-size:18px;font-weight:500;border-left:4px solid var(--sel);padding:8px 14px;margin:0 0 14px;background:var(--panel);border-radius:0 4px 4px 0;max-width:760px}
+.key b{display:block;font-family:var(--cond);font-size:14px;font-weight:600;color:var(--sel);text-transform:uppercase;letter-spacing:.06em}
+.tip{border:1px dashed var(--pipe);border-radius:4px;padding:8px 14px;margin:14px 0;background:var(--panel);max-width:760px}
+.tip summary{cursor:pointer;font-weight:600;min-height:28px;display:flex;align-items:center}
+.tip p{margin:8px 0 0;font-size:16px}
+.jargon{margin-top:26px}
+.jargon .flip{height:150px}
+.jargon .flip .f b{font-size:24px}
+/* Quiz */
+.q{margin-bottom:22px}
+.q p{font-weight:600;margin-bottom:8px}
+.q .opts{display:grid;gap:6px}
+.q .opts button{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:9px 12px;cursor:pointer;font-size:16px}
+.q .opts button:hover:not([disabled]){border-color:var(--sel)}
+.q .opts button.right{background:var(--ok);color:#fff;border-color:var(--ok)}
+.q .opts button.wrong{background:var(--alarm);color:#fff;border-color:var(--alarm)}
+.q .opts button[disabled]{cursor:default}
+.q .exp{font-size:15px;color:var(--ink2);margin-top:6px;display:none}
+.q.done .exp{display:block}
+.score{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);background:var(--panel);border:1px solid var(--pipe);border-radius:4px;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.score b{font-family:var(--cond);font-size:22px}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:24px 0;font-size:14px;color:var(--ink2)}
+.theme-btn{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:30;padding:6px 12px;font-size:14px}
+
+/* ===== Shared with Chapter 3 ===== */
+.diagram svg .wire{stroke:var(--pipe);stroke-width:3;fill:none}
+.diagram svg .box{fill:var(--panel);stroke:var(--pipe);stroke-width:2}
+.diagram svg .thin{stroke:var(--pipe);stroke-width:1.5;fill:none}
+.diagram.flat svg{background:var(--panel2)}
+.ctrl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.ctrl label{display:inline-flex;gap:6px;align-items:center;font-size:15px}
+.ctrl input[type=text]{width:64px;font:600 24px var(--cond);text-align:center;padding:2px 4px;border:1px solid var(--pipe);border-radius:3px;background:var(--panel);color:var(--ink)}
+.say{min-height:52px;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:10px 14px;font-size:16px;margin-top:10px}
+.say b{font-weight:600}
+/* Serial frame strip */
+.frame{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
+.frame span{min-width:46px;text-align:center;border:2px solid var(--sel);border-radius:3px;padding:2px 2px 3px;font:700 20px/1.1 var(--cond);background:var(--panel);transition:background .2s}
+.frame span small{display:block;font:500 11px var(--body);color:var(--ink2)}
+.frame span.st{border-color:var(--warn)}.frame span.sp{border-color:var(--ok)}
+.frame span.on{background:var(--sel);color:var(--sel-ink)}.frame span.on small{color:var(--sel-ink)}
+.frame span.ok{background:var(--sel-soft)}
+/* Analogy box */
+.ana{border-left:4px solid var(--ok);background:var(--panel);padding:10px 14px;border-radius:0 4px 4px 0;margin:14px 0;font-size:16px;max-width:780px}
+.ana>b:first-child{display:block;font-family:var(--cond);font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--ok)}
+/* Stat strip */
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:4px;overflow:hidden;margin:14px 0}
+.stat div{background:var(--panel);padding:8px 12px}
+.stat .k{font-size:13px;color:var(--ink2)}.stat .v{font-family:var(--cond);font-size:26px;font-weight:600;line-height:1.15}
+/* Why-serial cards */
+.why{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}
+@media (min-width:760px){.why{grid-template-columns:repeat(3,1fr)}}
+.why .panel{display:flex;gap:12px;align-items:flex-start}
+.why svg{flex:0 0 52px;width:52px;height:52px}
+.why b{font-family:var(--cond);font-size:20px;font-weight:600;display:block}
+.why p{margin:0;font-size:15px}
+/* Signal vs language */
+.sl{display:grid;grid-template-columns:1fr;gap:10px;margin-top:14px}
+@media (min-width:700px){.sl{grid-template-columns:1fr 1fr}}
+.sl>div{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:12px 14px;font-size:16px}
+.sl>div.me{border:2px solid var(--sel)}
+.sl b.t{display:block;font-family:var(--cond);font-size:20px;font-weight:600}
+/* Nodes */
+.nd3 rect{fill:var(--panel);stroke:var(--pipe);stroke-width:2;transition:fill .2s,stroke .2s}
+.nd3.heard rect{stroke:var(--warn);stroke-width:3}
+.nd3.me rect{fill:var(--ok);stroke:var(--ok)}.nd3.me text{fill:#fff!important}
+.quiz1{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.quiz1 .item{font-family:var(--cond);font-size:24px;font-weight:600;min-width:240px}
+/* DB9 */
+.db9 .pin{cursor:pointer}
+.db9 .pin circle{fill:#C9CED3;stroke:#6B7680;stroke-width:2}
+.db9 .pin.key circle{fill:#F0C04A;stroke:#7A6420}
+.db9 .pin.on circle{fill:var(--sel);stroke:var(--sel)}
+.db9 .pin text{font-weight:600}
+.pinfo{min-height:96px}
+.pinfo b.big{font-family:var(--cond);font-size:30px;font-weight:700;display:block;line-height:1.1}
+.pinlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+/* Comparison table */
+.cmp3{width:100%;border-collapse:collapse;font-size:16px;background:var(--panel);min-width:560px}
+.cmp3 th,.cmp3 td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.cmp3 thead th{background:var(--panel2);font-family:var(--cond);font-size:20px;cursor:pointer}
+.cmp3 tbody th{font-weight:600;color:var(--ink2);font-size:15px;width:24%}
+.cmp3 .hl{background:var(--sel-soft)}
+.cmp3 thead th.hl{background:var(--sel);color:var(--sel-ink)}
+/* Topologies */
+.topo svg{display:block;width:100%;height:auto;background:var(--panel2);border:1px solid var(--line);border-radius:6px}
+.topo .ed{stroke:var(--pipe);stroke-width:4;fill:none;stroke-linecap:round}
+.topo .ed.bb{stroke:#D35400;stroke-width:6}
+.topo .ed.brk{stroke:var(--alarm);stroke-dasharray:4 10;opacity:.8}
+.topo .hitl{stroke:transparent;stroke-width:24;cursor:pointer}
+.topo .nd{cursor:pointer}
+.topo .nd rect{fill:var(--panel);stroke:var(--sel);stroke-width:2.5;transition:fill .25s,stroke .25s}
+.topo .nd.hub rect{fill:var(--sel-soft)}
+.topo .nd text{fill:var(--ink);font-size:13px;font-weight:600;font-family:var(--body);pointer-events:none}
+.topo .nd.down rect{stroke:var(--alarm);fill:var(--panel2)}
+.topo .nd.down text{fill:var(--ink2)}
+.topo .nd.brk rect{stroke:var(--alarm);fill:var(--alarm)}.topo .nd.brk text{fill:#fff}
+.topo .nd .x{stroke:#fff;stroke-width:3}
+.topo .nd.ping rect{fill:var(--ok);stroke:var(--ok)}.topo .nd.ping text{fill:#fff}
+.topo .master rect{stroke-width:4}
+.topo text.cut{font-size:20px}
+.tinfo{display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px}
+@media (min-width:760px){.tinfo{grid-template-columns:repeat(3,1fr)}}
+.tinfo>div{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:10px 14px;font-size:15px}
+.tinfo b{display:block;font-family:var(--cond);font-size:19px;font-weight:600}
+.tinfo .g b{color:var(--ok)}.tinfo .w b{color:var(--alarm)}
+.tstat{font-family:var(--cond);font-size:22px;font-weight:600;margin-top:10px}
+.tstat.bad{color:var(--alarm)}.tstat.good{color:var(--ok)}
+/* Big picture */
+.big4{display:grid;grid-template-columns:1fr;gap:8px;margin-top:14px}
+@media (min-width:760px){.big4{grid-template-columns:repeat(4,1fr)}}
+.big4 a{display:block;text-decoration:none;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--sel);border-radius:4px;padding:10px 12px;font-size:15px}
+.big4 a:hover{border-color:var(--sel)}
+.big4 b{display:block;font-family:var(--cond);font-size:21px;font-weight:600}
+.big4 span.n{font-family:var(--cond);color:var(--sel);font-weight:600}
+/* 3.11 topology per job */
+.pntopo{display:grid;grid-template-columns:1fr;gap:14px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--sel);border-radius:4px;padding:12px 16px;margin-top:14px;font-size:16px}
+@media (min-width:760px){.pntopo{grid-template-columns:210px minmax(0,1fr)}}
+.pntopo .ic b{display:block;font-family:var(--cond);font-size:20px;font-weight:600;color:var(--sel)}
+.pntopo .ic svg{display:block;width:100%;max-width:210px;height:auto;margin:6px 0 2px}
+.pntopo h4{margin:0;font-family:var(--cond);font-size:19px;font-weight:600}
+.pntopo ul{margin:4px 0 0;padding-left:20px}.pntopo li{margin-bottom:6px}
+
+/* ===== Chapter 4 ===== */
+.names{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.names span{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:3px 12px;font-size:15px}
+.names b{font-family:var(--cond);font-weight:600}
+.diagram svg .hi>rect:first-child,.diagram svg .hi>circle:first-child{stroke:var(--sel);stroke-width:4}
+.stepn{font-family:var(--cond);font-weight:600;color:var(--sel);font-size:15px;margin-left:4px}
+.spin{transform-box:fill-box;transform-origin:center;animation:rot 1.2s linear infinite}
+.spin.rev{animation-direction:reverse}
+@keyframes rot{to{transform:rotate(360deg)}}
+/* Air-con panel */
+.ac{display:inline-grid;grid-template-columns:auto auto;gap:10px 14px;align-items:center;background:#E9EEF2;color:#1D2730;border:2px solid #9AA6B0;border-radius:14px;padding:14px 18px;margin-top:8px}
+.ac .scr{grid-column:1/-1;background:#0E2A3A;color:#7FE3FF;border-radius:8px;padding:8px 14px;font:700 34px var(--cond);text-align:center;transition:box-shadow .2s}
+.ac .scr small{font-size:14px;font-weight:500;display:block;color:#9FC9DA}
+.ac .scr.flash{box-shadow:0 0 0 4px #F0C04A}
+.ac button{background:#fff;border:1px solid #9AA6B0;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer;color:#1D2730}
+.ac button.flash{outline:4px solid #D35400}
+.io-tag{display:inline-block;font-family:var(--cond);font-weight:600;font-size:13px;padding:1px 8px;border-radius:3px;color:#fff}
+.io-tag.ii{background:#D35400}.io-tag.oo{background:#1B5AA6}
+/* Example controls */
+.exc{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:10px 14px;margin-top:10px;min-height:62px}
+.exc input[type=number]{width:90px;font:600 20px var(--cond);padding:4px 6px;border:1px solid var(--pipe);border-radius:3px;background:var(--panel2);color:var(--ink)}
+.exc .sw{width:30px;height:30px;border-radius:50%;border:3px solid var(--pipe);cursor:pointer}
+/* Timeline */
+.tl4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.tl4 button{background:var(--panel);border:1px solid var(--line);border-top:5px solid var(--off);border-radius:4px;padding:8px;cursor:pointer;text-align:left}
+.tl4 button b{display:block;font-family:var(--cond);font-size:20px;font-weight:600}
+.tl4 button span{font-size:13px;color:var(--ink2)}
+.tl4 button[aria-pressed="true"]{border-top-color:var(--sel);background:var(--sel-soft)}
+.tlcard{display:grid;grid-template-columns:1fr;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:14px;margin-top:10px;align-items:center}
+@media (min-width:760px){.tlcard{grid-template-columns:300px 1fr}}
+.tlcard svg{width:100%;height:auto;display:block;background:var(--panel2);border-radius:4px}
+.tlcard h3{margin:0 0 6px}
+@media (max-width:600px){.tl4 button b{font-size:16px}.tl4 button span{display:none}}
+/* Industry tiles */
+.ind{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin-top:10px}
+.ind button{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:10px 8px;cursor:pointer;font-weight:600;font-size:15px;text-align:center}
+.ind button[aria-pressed="true"]{background:var(--sel);color:var(--sel-ink);border-color:var(--sel)}
+/* Advantage cards */
+.adv{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
+@media (min-width:760px){.adv{grid-template-columns:repeat(4,1fr)}}
+.adv div{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--ok);border-radius:4px;padding:10px 12px;font-size:15px}
+.adv b{display:block;font-family:var(--cond);font-size:19px;font-weight:600}
+.goal3{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px;font-family:var(--cond);font-size:19px;font-weight:600}
+.goal3 span{background:var(--sel-soft);border:1px solid var(--sel);border-radius:4px;padding:4px 12px}
+/* Rules */
+.rules{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.rnum{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--sel);color:var(--sel-ink);font-weight:700;font-size:14px;margin-right:6px}
+.rule-k{display:inline-block;font-family:var(--cond);font-size:15px;font-weight:600;background:var(--sel);color:var(--sel-ink);padding:2px 10px;border-radius:3px;margin-bottom:8px}
+/* Results */
+.res{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:4px;overflow:hidden;margin-top:10px;max-width:520px}
+.res div{background:var(--panel);padding:8px 12px}
+.res .k{font-size:13px;color:var(--ink2)}.res .v{font-family:var(--cond);font-size:26px;font-weight:600}
+/* Text-only tag list */
+.taglist{width:100%;border-collapse:collapse;font:14px Consolas,"Courier New",monospace;background:#0D1317;color:#D6DEE4}
+.taglist td{border-bottom:1px solid #222D35;padding:6px 10px}
+.taglist button{font:inherit;background:#2A3843;color:#D6DEE4;border:1px solid #4A5A66;border-radius:2px;padding:2px 8px;cursor:pointer}
+.taglist tr.alm td{color:#FF8A84}
+/* Find the alarm */
+.fgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:12px;border-radius:6px;margin-top:10px}
+.fgrid button{border:0;border-radius:4px;padding:10px 2px;font:600 12px var(--body);cursor:pointer;min-height:44px;color:#fff}
+.fgrid.idle button{opacity:.35;cursor:default}
+@media (max-width:600px){.fgrid{grid-template-columns:repeat(4,1fr)}}
+.bgpick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.bgpick button{border:2px solid var(--line);border-radius:6px;padding:0;cursor:pointer;overflow:hidden;background:none}
+.bgpick button[aria-pressed="true"]{border-color:var(--sel);box-shadow:0 0 0 2px var(--sel)}
+.bgpick svg{display:block;width:100%;height:auto}
+.bgpick span{display:block;font-size:14px;font-weight:600;padding:4px;background:var(--panel)}
+/* Poor vs best value box */
+.pvb{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
+@media (min-width:700px){.pvb{grid-template-columns:1fr 1fr}}
+.pvb>div{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.pvb .t{font-family:var(--cond);font-weight:600;font-size:18px}
+.pvb .poor .t{color:var(--warn)}.pvb .best .t{color:var(--ok)}
+.pvb .face{background:#fff;border:1px solid #C5CCD2;border-radius:4px;text-align:center;padding:10px;margin:6px 0;color:#1D2730}
+.ovd{display:grid;gap:6px;margin-top:10px}
+.ovd .it{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px}
+.ovd .it span{flex:1 1 220px;font-weight:500}
+.ovd .it.good{border-color:var(--ok)}.ovd .it.bad{border-color:var(--alarm)}
+.ovd .it small{flex-basis:100%;font-size:14px;color:var(--ink2)}
+/* Navigation demo */
+.navdemo .hmi-nav{min-height:38px}
+.navscreen{min-height:230px;padding:12px;color:var(--ht)}
+.navscreen .row{margin-top:10px}
+.navscreen h4{margin:0 0 6px;font-family:var(--cond);font-size:20px;font-weight:600}
+.navscreen .eq{display:inline-flex;gap:8px;align-items:center;background:#172028;border:1px solid #34424D;border-radius:4px;padding:8px 12px;margin:4px}
+.navscreen .eq i{width:14px;height:14px;border-radius:50%;display:inline-block}
+.clicks{font-family:var(--cond);font-size:22px;font-weight:600}
+/* ===== Chapter 5 (HMI Part 2) ===== */
+.stepn{font-family:var(--cond);font-weight:600;color:var(--sel);font-size:15px;margin-left:4px}
+/* Live HMI widgets (dark panel) */
+.kitw{display:grid;grid-template-columns:1fr;gap:12px;margin-top:10px}
+@media (min-width:860px){.kitw{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}}
+.wpanel{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:12px;min-height:250px}
+.wdg{background:#172028;border:2px solid #34424D;border-radius:6px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;color:#D6DEE4;font-size:13px;text-align:center}
+.wdg.sel{border-color:#F0C04A}
+.wdg .nm{font-family:var(--cond);font-weight:600;font-size:15px;color:#8A99A6}
+.hbit{min-width:96px;min-height:44px;border-radius:6px;border:2px solid #4A5A66;background:#2A3843;color:#fff;font:700 15px var(--cond);cursor:pointer}
+.hbit.on{background:#2E7A39;border-color:#3FB950}
+.hlamp{width:44px;height:44px;border-radius:50%;background:#2A3843;border:3px solid #4A5A66;transition:background .2s,box-shadow .2s}
+.hlamp.on{background:#F0C04A;border-color:#FFE08A;box-shadow:0 0 18px #F0C04A}
+.hlamp.g.on{background:#3FB950;border-color:#9BE8A5;box-shadow:0 0 18px #3FB950}
+.hnum{width:110px;font:700 24px var(--cond);text-align:center;background:#000;color:#7FE3FF;border:1px solid #4A5A66;border-radius:3px;padding:4px}
+.hdisp{min-width:110px;font:700 28px var(--cond);background:#000;color:#7FE3FF;border:1px solid #4A5A66;border-radius:3px;padding:2px 10px;font-variant-numeric:tabular-nums}
+.hslide{width:92px;height:40px;border-radius:20px;background:#2A3843;border:2px solid #4A5A66;position:relative;cursor:pointer;padding:0}
+.hslide i{position:absolute;top:3px;left:4px;width:30px;height:30px;border-radius:50%;background:#D6DEE4;transition:left .25s}
+.hslide.on{background:#2F6FB5;border-color:#5AA8FF}.hslide.on i{left:56px}
+.hword{display:flex;gap:4px}
+.hword button{min-width:42px;min-height:40px;border-radius:4px;border:1px solid #4A5A66;background:#2A3843;color:#fff;font-weight:700;cursor:pointer}
+.hword button.on{background:#2F6FB5}
+.hscr{min-height:40px;padding:0 14px;border-radius:4px;border:1px solid #5AA8FF;background:#172028;color:#7FE3FF;font-weight:700;cursor:pointer}
+/* PLC memory table */
+.mem{width:100%;border-collapse:collapse;font:14px Consolas,"Courier New",monospace;background:var(--panel)}
+.mem th,.mem td{border:1px solid var(--line);padding:5px 8px;text-align:left}
+.mem th{background:var(--panel2);font:600 14px var(--body)}
+.mem tr.flash td{background:#FFE9A8;color:#1D2730}
+.mem td.v{font-weight:700}
+.winfo{min-height:120px}
+.winfo b.big{display:block;font-family:var(--cond);font-size:26px;font-weight:700;line-height:1.1}
+/* CX-Designer mock */
+.cxd{border:1px solid #8A949C;border-radius:4px;overflow:hidden;background:#ECEFF1;color:#1D2730;font-size:13px;margin-top:10px}
+.cxd .tt{background:#2B4C7E;color:#fff;padding:5px 10px;font-weight:600}
+.cxd .mn{background:#F7F8F9;border-bottom:1px solid #C5CCD2;padding:3px 10px;color:#4B5661}
+.cxd .bd{display:grid;grid-template-columns:120px minmax(0,1fr) 150px;min-height:240px}
+.cxd .pal,.cxd .prop{background:#F7F8F9;padding:8px;border-right:1px solid #C5CCD2}
+.cxd .prop{border-right:0;border-left:1px solid #C5CCD2}
+.cxd .cv{background:#9AA6B0;padding:14px;display:flex;align-items:center;justify-content:center}
+.cxd .scr{background:#fff;width:100%;max-width:340px;aspect-ratio:4/3;border:2px solid #4B5661;position:relative}
+.cxd .zone{transition:box-shadow .3s,background .3s;border-radius:3px}
+.cxd .zone.hl{box-shadow:0 0 0 3px #D35400;background:#FFF1E4}
+@media (max-width:600px){.cxd .bd{grid-template-columns:86px minmax(0,1fr)}.cxd .prop{display:none}}
+/* Tutorial 1 builder */
+.tut{display:grid;grid-template-columns:1fr;gap:12px;margin-top:10px}
+@media (min-width:900px){.tut{grid-template-columns:200px minmax(0,1fr) 230px}}
+.pal2{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}
+.pal2 button{flex:1 1 140px}
+.canvas{border-radius:6px;padding:10px;min-height:260px;position:relative;background:#0D1317;border:4px solid var(--pipe)}
+.canvas.pic{background:#0D1317 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='80'%3E%3Cpath d='M0,70 L30,40 L55,58 L85,25 L120,60 L120,80 L0,80Z' fill='%23233A4A'/%3E%3Ccircle cx='96' cy='16' r='9' fill='%23324E61'/%3E%3C/svg%3E") repeat-x bottom/240px 160px}
+.canvas .stabs{display:flex;gap:4px;margin-bottom:8px}
+.canvas .stabs button{background:#222D35;color:#8A99A6;border:1px solid #34424D;border-radius:3px;padding:3px 10px;font-size:13px;cursor:pointer}
+.canvas .stabs button[aria-pressed="true"]{background:#2F6FB5;color:#fff}
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media (max-width:600px){.slots{grid-template-columns:repeat(2,1fr)}}
+.slot{min-height:104px;border:1px dashed #34424D;border-radius:4px;display:flex;align-items:center;justify-content:center;padding:4px}
+.slot .wdg{width:100%;padding:6px}
+.mode{font-family:var(--cond);font-weight:600;font-size:16px}
+.check li{margin-bottom:6px;list-style:none}
+.check li::before{content:"☐ ";color:var(--ink2)}
+.check li.ok::before{content:"☑ ";color:var(--ok)}
+.check li.ok{color:var(--ok)}
+.check{padding-left:0;margin:6px 0}
+.task{background:var(--sel-soft);border:1px solid var(--sel);border-radius:4px;padding:8px 12px;font-size:15px}
+.propf{display:grid;gap:6px;font-size:14px}
+.propf select,.propf input{font:15px var(--body);padding:4px;border:1px solid var(--pipe);border-radius:3px;background:var(--panel);color:var(--ink);width:100%}
+/* Counter tutorial */
+.cnt{display:grid;grid-template-columns:1fr;gap:12px;margin-top:10px}
+@media (min-width:860px){.cnt{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.steps4{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-top:10px}
+.steps4 div{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--off);border-radius:4px;padding:8px 10px;font-size:14px;transition:border-color .3s,background .3s}
+.steps4 div b{display:block;font-family:var(--cond);font-size:17px;font-weight:600}
+.steps4 div.on{border-top-color:var(--sel);background:var(--sel-soft)}
+.steps4 div.done{border-top-color:var(--ok)}
+/* Batch tracking */
+.trk{display:grid;gap:8px;padding:12px}
+.trk .r{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:#172028;border:1px solid #34424D;border-radius:6px;padding:10px 12px;color:#D6DEE4}
+.trk .r b{font-family:var(--cond);font-size:18px}
+.trk .r small{display:block;color:#8A99A6;font-size:13px}
+.trk .st{font-family:var(--cond);font-weight:600;font-size:15px;min-width:92px;text-align:right}
+.trk .bar{height:6px;background:#2A3843;border-radius:3px;overflow:hidden;margin-top:6px}
+.trk .bar i{display:block;height:100%;background:#3FB950;width:0}
+.hlamp.am.on{background:#E3B23F;box-shadow:0 0 14px #E3B23F}
+.hlamp.dn{background:#1B5AA6;border-color:#5AA8FF}
+.clock{font:700 26px var(--cond);color:#7FE3FF;font-variant-numeric:tabular-nums}
+/* 5.1 PLC and HMI: ladder ↔ address ↔ HMI */
+.pvh{display:grid;grid-template-columns:1fr;gap:10px;align-items:stretch;margin:12px 0 6px;max-width:900px}
+@media (min-width:760px){.pvh{grid-template-columns:1fr auto 1fr}}
+.pvh ul{margin:6px 0 0;padding-left:20px;font-size:16px}
+.pvh-t{font-family:var(--cond);font-size:22px}
+.pvh-link{display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 30px var(--cond);color:var(--sel)}
+.pvh-link span{font:600 13px var(--body);text-transform:uppercase;letter-spacing:.08em}
+.lk{display:grid;grid-template-columns:1fr;gap:12px}
+.lk-a{order:1}.lk-b{order:2}.lk-c{order:3}
+@media (min-width:900px){.lk{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"a c" "b b"}.lk-a{grid-area:a}.lk-b{grid-area:b}.lk-c{grid-area:c}}
+.lk-pane{min-width:0}
+.lk-h{font-family:var(--cond);font-weight:600;font-size:19px;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.lk-no{display:inline-flex;width:26px;height:26px;border-radius:50%;background:var(--sel);color:var(--sel-ink);align-items:center;justify-content:center;font-size:15px}
+.board{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px}
+.board svg{display:block;min-width:520px;width:100%;height:auto}
+.board text{font-family:var(--body);fill:var(--ink)}
+.lad .w{stroke:var(--ink);stroke-width:2;fill:none}
+.lad .w.p{stroke:#16A34A;stroke-width:3.5;stroke-dasharray:9 6;animation:flow .7s linear infinite}
+.lad .ct{stroke:var(--ink);stroke-width:2.4;fill:none}
+.lad .ct.p{stroke:#16A34A}
+.lad .cbg{fill:transparent}.lad .cbg.p{fill:rgba(22,163,74,.22)}
+.lad .coil{fill:var(--panel);stroke:var(--ink);stroke-width:2.2}.lad .coil.on{fill:rgba(22,163,74,.35)}
+.lad .tbox{fill:var(--panel);stroke:var(--ink);stroke-width:2}.lad .tbox.p{stroke:#16A34A;stroke-width:3}.lad .tbox.done{fill:rgba(22,163,74,.18)}
+.lad .rail{stroke:var(--ink);stroke-width:3}
+.lad .nm{font-size:11px;fill:var(--ink2)}
+.lad .pvt{font:700 12px Consolas,monospace;fill:#16A34A}
+.lad .hit{fill:transparent;cursor:pointer}
+.lad .ring{fill:none;stroke-width:3;opacity:0;transition:opacity .2s}
+.lad .ring.on{opacity:1}
+.adr{display:inline-block;font:700 12px Consolas,monospace;color:#fff;border-radius:10px;padding:2px 8px;cursor:pointer;border:0;line-height:1.4;white-space:nowrap}
+.lk-scr{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;padding:12px}
+.lk-obj{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px;border:2px solid transparent;border-radius:6px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s}
+.lk-obj.hl{background:rgba(255,255,255,.08)}
+.lk-cap{font-size:12px;color:#8A99A6;line-height:1.3}
+.lk-stop{background:#9E2A2E;border-color:#C23A3F}.lk-stop.on{background:#5E1215}
+.lk-start.on{background:#1C5A26}
+.hbit{user-select:none;-webkit-user-select:none;touch-action:none}
+.lk-tab td,.lk-tab th{font:14px/1.35 var(--body)}
+.lk-tab td:nth-child(2){font-family:Consolas,monospace}
+.lk-tab td.v{white-space:nowrap;font:700 14px Consolas,monospace}
+.lk-tab tbody tr{cursor:pointer}
+.lk-tab tr.hl td{background:var(--sel-soft)}
+.lk-tab td.v.on{color:var(--ok)}
+@media (max-width:600px){.lk-scr{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* ===== Chapter 6 (Introduction to IoT) ===== */
+.stepn{font-family:var(--cond);font-weight:600;color:var(--sel);font-size:15px;margin-left:4px}
+.sw-ink{fill:var(--ink)}
+/* 6.1 four ingredients */
+.ing{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:12px 0}
+.ing div{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:4px;padding:10px 12px;font-size:15px}
+.ing b{display:block;font-family:var(--cond);font-size:20px;color:var(--c)}
+.ing i{font-style:normal;color:var(--ink2);font-size:14px}
+/* Make it smart */
+.ms{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
+@media (min-width:860px){.ms{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}}
+.ms-stage svg{display:block;width:100%;max-width:440px;height:auto;margin:0 auto;background:var(--panel2);border:1px solid var(--line);border-radius:6px}
+.ms-stage text{fill:var(--ink);font-family:var(--body)}
+.ms-tog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ms-tog button{display:flex;gap:8px;align-items:center;text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:6px;padding:8px 10px;cursor:pointer;font-size:15px;min-height:48px}
+.ms-tog button i{width:22px;height:22px;border-radius:4px;border:2px solid var(--pipe);flex:none;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;color:#fff}
+.ms-tog button[aria-pressed="true"]{border-color:var(--c);background:var(--sel-soft)}
+.ms-tog button[aria-pressed="true"] i{background:var(--c);border-color:var(--c)}
+.ms-tog button[aria-pressed="true"] i::after{content:"✓"}
+.ms-svg-on{transition:opacity .4s}
+/* sorters */
+.sorter{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.sorter .it{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.sorter .it p{margin:0;font-size:16px}
+.sorter .it .row{gap:6px}
+.sorter .it.right{border-color:var(--ok);box-shadow:inset 4px 0 0 var(--ok)}
+.sorter .it.wrong{border-color:var(--alarm);box-shadow:inset 4px 0 0 var(--alarm)}
+.sorter .why{font-size:14px;color:var(--ink2)}
+.fb.good{color:var(--ok)}
+/* 6.2 timeline */
+.tl{display:flex;gap:0;margin:12px 0;overflow-x:auto;padding-bottom:4px}
+.tl button{flex:1 1 0;min-width:110px;background:none;border:0;border-top:4px solid var(--line);padding:10px 6px 4px;cursor:pointer;text-align:left;position:relative;color:var(--ink)}
+.tl button::before{content:"";position:absolute;top:-10px;left:6px;width:14px;height:14px;border-radius:50%;background:var(--panel);border:3px solid var(--pipe)}
+.tl button b{display:block;font-family:var(--cond);font-size:26px;line-height:1}
+.tl button span{font-size:13px;color:var(--ink2)}
+.tl button[aria-pressed="true"]{border-top-color:var(--sel)}
+.tl button[aria-pressed="true"]::before{background:var(--sel);border-color:var(--sel)}
+.tl button[aria-pressed="true"] b{color:var(--sel)}
+.hs{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
+@media (min-width:900px){.hs{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
+.hs-stage svg{display:block;width:100%;height:auto;background:#0D1317;border:4px solid var(--pipe);border-radius:6px}
+.hs-stage text{font-family:var(--body);fill:#D6DEE4}
+@media (max-width:700px){.hs-stage{overflow-x:auto;-webkit-overflow-scrolling:touch}.hs-stage svg{min-width:560px}}
+.hs-txt h3{margin:0 0 6px}
+.hs-txt ul{margin:6px 0;padding-left:20px}
+/* 6.3 loop */
+.lp-on{transition:opacity .4s}
+/* 6.4 benefits */
+.bn{min-height:300px;margin-top:6px}
+.bn h3{margin:0 0 6px}
+.bn-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:10px}
+.bn-tiles div{background:#0D1317;border:1px solid #34424D;border-radius:4px;padding:8px 10px;color:#D6DEE4}
+.bn-tiles .k{font-size:12px;color:#8A99A6}
+.bn-tiles .v{font:700 24px var(--cond);color:#7FE3FF;font-variant-numeric:tabular-nums;transition:color .3s}
+.bn-tiles .v.fl{color:#FFE08A}
+.bn-where{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.bn-scr{display:grid;grid-template-columns:1fr;gap:12px;margin-top:10px}
+@media (min-width:760px){.bn-scr{grid-template-columns:1fr 1fr}}
+.bn-stat{font:700 34px var(--cond);color:var(--sel)}
+.room{display:block;width:100%;max-width:520px;height:auto;background:var(--panel2);border:1px solid var(--line);border-radius:6px;margin-top:8px}
+.room text{fill:var(--ink);font-family:var(--body)}
+.fan-b{transform-origin:0 0}
+.chart{display:block;width:100%;height:auto;background:var(--panel2);border:1px solid var(--line);border-radius:6px;margin-top:8px}
+.chart text{fill:var(--ink2);font-family:var(--body)}
+/* 6.5 examples */
+.ex{display:grid;grid-template-columns:1fr;gap:12px;align-items:start;margin-top:8px}
+@media (min-width:900px){.ex{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+.ex-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;padding:12px}
+.ex-tiles div{background:#000;border:1px solid #34424D;border-radius:3px;padding:6px 8px}
+.ex-tiles .k{color:#8A99A6;font-size:12px}
+.ex-tiles .v{font:700 24px var(--cond);color:#7FE3FF;font-variant-numeric:tabular-nums}
+.ex-tiles .v.w{color:#F0C04A}.ex-tiles .v.a{color:#FF8A84}.ex-tiles .v.g{color:#3FB950}
+.ex-ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 12px;border-top:1px solid #34424D;color:#D6DEE4;font-size:14px}
+.ex-ctl input{width:180px;vertical-align:middle}
+.ex-ctl b{font:700 18px var(--cond);color:#7FE3FF}
+#exInfo h3{margin:0 0 6px}
+#exInfo dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:8px 0 0;font-size:15px}
+#exInfo dt{font-weight:600;color:var(--ink2)}#exInfo dd{margin:0}
+/* 6.6 advantages */
+.ad2{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:860px){.ad2{grid-template-columns:1fr 1fr}}
+.ad-h{font-family:var(--cond);font-size:22px}.ad-h.ok{color:var(--ok)}.ad-h.bad{color:var(--alarm)}
+.adl{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.adl button{width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:8px 12px;cursor:pointer;font-size:16px;font-weight:600;min-height:44px}
+.adl button[aria-expanded="true"]{border-color:var(--sel)}
+.adl .more{font-weight:400;font-size:15px;margin-top:6px;color:var(--ink2)}
+.adl .more b{color:var(--ink)}
+.scn{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px;margin-bottom:10px}
+.scn p{margin:0 0 8px;font-weight:600}
+.scn .exp{font-size:15px;color:var(--ink2);margin-top:6px}
+/* 6.7 IoT vs IIoT */
+.vs td:first-child,.vs th:first-child{font-weight:600;width:22%}
+.vs tbody td:nth-child(2){background:var(--sel-soft)}
+@media (pointer:coarse){.sorter .it .chip,.scn .chip{min-height:44px}.tl button{min-height:64px}}
+.lp-spin{animation:rot .6s linear infinite}
+/* ===== Chapter 7 (IoT Architecture and Components) ===== */
+code{font:600 .92em Consolas,"Courier New",monospace;background:var(--panel2);padding:1px 5px;border-radius:3px}
+.adv div b{color:var(--ink)}
+/* 7.1 follow a reading */
+#frSvg .stg rect{fill:var(--panel);stroke:var(--pipe);stroke-width:2;transition:fill .3s,stroke .3s}
+#frSvg .stg.on rect{fill:var(--sel-soft);stroke:var(--sel);stroke-width:3}
+#frSvg .stg.alm rect{fill:#FBE3E2;stroke:var(--alarm);stroke-width:3}
+#frSvg .dat{font:600 13px Consolas,"Courier New",monospace}
+/* 7.2 sensor bench */
+.sb{display:grid;grid-template-columns:1fr;gap:12px;align-items:start;margin-top:8px}
+@media (min-width:900px){.sb{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+.sb .hmi{margin-top:0}
+#sbSvg{display:block;width:100%;height:auto;background:#0D1317}
+#sbSvg text{font-family:var(--body)}
+#sbInfo h3{margin:0 0 6px}
+#sbInfo dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:8px 0 0;font-size:15px}
+#sbInfo dt{font-weight:600;color:var(--ink2)}#sbInfo dd{margin:0}
+.kind{display:inline-block;font-family:var(--cond);font-weight:600;font-size:14px;padding:1px 10px;border-radius:3px;color:#fff}
+.kind.analog{background:#1B5AA6}.kind.digital{background:#2E7A39}.kind.pulse{background:#B87F00}.kind.data{background:#6C4AB6}
+.rl{display:grid;grid-template-columns:1fr;gap:12px;align-items:center}
+.rl figure{max-width:780px}
+.imp{transform-box:fill-box;transform-origin:center}
+.imp.run{animation:rot .7s linear infinite}
+/* 7.3 boards */
+.brd tbody th{width:20%}
+.brd thead th small{display:block;font:500 13px var(--body);color:var(--ink2)}
+.brd thead th.hl small{color:var(--sel-ink)}
+.bp{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
+@media (min-width:860px){.bp{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.bp .ms-tog{--c:var(--sel)}
+.bp .ms-tog button{--c:var(--sel)}
+.bpbar{display:grid;grid-template-columns:120px 1fr 34px;gap:8px;align-items:center;font-size:15px;margin:4px 0}
+.bpbar i{display:block;height:12px;background:var(--panel2);border-radius:6px;overflow:hidden}
+.bpbar i s{display:block;height:100%;background:var(--sel);transition:width .4s;text-decoration:none}
+.bpbar.best b{color:var(--ok)}.bpbar.best i s{background:var(--ok)}
+.bpwin{font:700 28px var(--cond);color:var(--ok);line-height:1.1}
+/* 7.4 gateway */
+#gwSvg .dev rect{fill:#172028;stroke:#34424D;stroke-width:2;transition:stroke .3s}
+#gwSvg .dev.on rect{stroke:#F0C04A;stroke-width:3}
+#gwSvg .mono{font:12px Consolas,"Courier New",monospace}
+.dd{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
+@media (min-width:900px){.dd{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
+#ddInfo .big{font:700 30px var(--cond);line-height:1.1}
+#ddInfo .big.good{color:var(--ok)}#ddInfo .big.bad{color:var(--alarm)}
+/* 7.5 wireless */
+.wl tbody th{width:18%}
+.rg{display:grid;grid-template-columns:1fr;gap:12px;align-items:start;margin-top:6px}
+@media (min-width:900px){.rg{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+#rgInfo h3{margin:0 0 6px}
+.meter{display:grid;grid-template-columns:110px 1fr;gap:8px;align-items:center;font-size:15px;margin:6px 0}
+.meter i{display:block;height:14px;background:var(--panel2);border-radius:7px;overflow:hidden}
+.meter i s{display:block;height:100%;background:var(--sel);transition:width .5s;text-decoration:none}
+.meter small{grid-column:2;font-size:13px;color:var(--ink2);margin-top:-4px}
+/* 7.6 MQTT and platforms */
+#mqSvg .nd rect{fill:#172028;stroke:#34424D;stroke-width:2;transition:stroke .3s,fill .3s}
+#mqSvg .nd.got rect{stroke:#3FB950;stroke-width:3;fill:#1F3A26}
+#mqSvg .nd.no rect{stroke:#34424D}
+#mqSvg .nd.pub rect{stroke:#F0C04A;stroke-width:3}
+#mqSvg .mono{font:12px Consolas,"Courier New",monospace}
+#cpInfo h3{margin:0 0 6px}
+#cpInfo dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:8px 0 0;font-size:15px}
+#cpInfo dt{font-weight:600;color:var(--ink2)}#cpInfo dd{margin:0}
+/* 7.7 phone dashboard */
+.ui{display:grid;grid-template-columns:1fr;gap:16px;align-items:start;margin-top:8px}
+@media (min-width:760px){.ui{grid-template-columns:300px minmax(0,1fr)}}
+.phone{width:280px;max-width:100%;margin:0 auto;background:#111;border-radius:34px;padding:14px 12px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.ph-scr{background:#0D1317;border-radius:22px;padding:12px;color:#D6DEE4;position:relative;min-height:430px}
+.ph-scr svg{display:block;width:100%;height:auto}
+.ph-scr svg text{font-family:var(--body)}
+.ph-bar{display:flex;justify-content:space-between;font:600 15px var(--cond);color:#8A99A6;margin-bottom:6px}
+.ph-row{display:flex;justify-content:space-between;align-items:center;padding:8px 4px;border-top:1px solid #222D35;font-size:15px}
+.ph-row b{font:700 20px var(--cond);color:#7FE3FF}
+.ph-note{position:absolute;left:8px;right:8px;top:36px;z-index:2;background:#C22E29;color:#fff;border-radius:10px;padding:8px 10px;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,.5);animation:win .4s ease-out}
+.lcd{margin-top:12px;display:inline-block;background:#9DBB3A;color:#14240A;border:6px solid #2B3A12;border-radius:4px;padding:6px 12px;font:700 18px Consolas,"Courier New",monospace;letter-spacing:.06em}
+.lcd small{display:block;font:600 11px var(--body);letter-spacing:0;color:#2B3A12}
+/* 7.8 design */
+.dzs{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-top:10px}
+.dzs h4{margin:0 0 4px;font-family:var(--cond);font-size:19px;font-weight:600}
+.dzs.right{border-color:var(--ok);box-shadow:inset 4px 0 0 var(--ok)}
+.dzs.wrong{border-color:var(--alarm);box-shadow:inset 4px 0 0 var(--alarm)}
+.dzs .why{font-size:14px;color:var(--ink2);margin-top:4px}
+@media (pointer:coarse){.dzs .chip,#wlScn .chip{min-height:44px}.bp .ms-tog button{min-height:48px}}
+.sb>*,.rl>*,.bp>*,.dd>*,.rg>*,.ui>*{min-width:0}
+
+/* Phones and tablets (iOS and Android) */
+@media (max-width:600px){
+  .panel{padding:14px}main{padding:0 14px 60px}
+  .seg{display:flex}.seg button{flex:1 1 auto;padding-left:10px;padding-right:10px}
+  .frame span{min-width:38px;font-size:18px}
+}
+@media (pointer:coarse){
+  .btn,.seg button,.chip{min-height:44px}
+  .hbtn,.hmi-nav button{min-height:36px;padding-left:14px;padding-right:14px}
+  .q .opts button{min-height:48px;padding:11px 14px}
+  .side a{padding:10px 12px}
+  input[type=range]{height:36px}
+  input[type=checkbox]{width:22px;height:22px}
+}
+@media (max-width:1079px){
+  .theme-btn{width:44px;height:44px;padding:0;border-radius:50%;font-size:0;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+  .theme-btn::before{content:"\25D0";font-size:22px;line-height:44px}
+  .score{margin-right:56px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .flip .b{transform:none;display:none}.flip.on .b{display:flex}.flip.on .in{transform:none}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="side" aria-label="Chapter sections">
+  <div class="brand"><b>IoT Architecture and Components</b><span>Monitoring System Integration, Chapter 7</span></div>
+  <a class="home" href="index.html">&larr; Course homepage</a>
+  <ol id="navlist"><li class="home-m"><a href="index.html">&#8962; Home</a></li></ol>
+  <div class="progress"><span id="progTxt">0 of 10 sections visited</span><div class="bar"><i id="progBar"></i></div></div>
+</nav>
+
+<main>
+<div class="wrap">
+<header class="hero" id="top">
+  <a class="back" href="index.html">&larr; Course homepage</a>
+  <div class="course">Monitoring System Integration, Chapter 7</div>
+  <h1>IoT Architecture and Components<small>From a sensor to your phone, one block at a time</small></h1>
+  <div class="by">Lecture notes by Mohamad Shukor bin Abdul Rahim</div>
+  <div class="hmi">
+    <div class="hmi-title"><b>IOT SYSTEM · TANGKI AIR 1</b><span class="meta">Live · <span class="clk">--:--:--</span></span></div>
+    <div class="hmi-body scroll-x wide"><svg viewBox="0 0 1000 230" id="heroSvg" role="img" aria-label="A level sensor on a water tank, an ESP32, a Wi-Fi gateway, the cloud and a phone dashboard, linked by data flowing left to right"></svg></div>
+    <div class="pan-hint">↔ Swipe sideways to see the whole picture</div>
+  </div>
+  <p class="lead">In <a href="chapter6.html">Chapter 6</a> you met IoT as an idea: things that sense, think, act and share. This chapter opens the box. Every IoT system, from a smart home to a plantation, is built from the same <b>four building blocks</b>: sensors, a device, a gateway and the cloud, with a <b>user interface</b> on top where people see and control it.</p>
+  <div class="ticker">
+    <div><div class="k">Building blocks</div><div class="v">4</div></div>
+    <div><div class="k">Boards compared</div><div class="v">4</div></div>
+    <div><div class="k">Wireless links compared</div><div class="v">5</div></div>
+    <div><div class="k">Running example</div><div class="v" style="font-size:20px">Water tank</div></div>
+  </div>
+</header>
+
+<!-- 7.1 -->
+<section class="topic" id="s1">
+  <h2><span class="n">7.1</span>The big picture: IoT architecture</h2>
+  <div class="key"><b>In one sentence</b>Data in every IoT system travels the same road: <strong>sensor → device → gateway → cloud → user</strong>, and commands travel back the other way.</div>
+  <div class="prose"><p>An <b>architecture</b> is the plan that shows which parts a system has and how they connect. You can swap one part for another (an ESP8266 for an ESP32, LoRa for Wi-Fi), but the five stops on the road stay the same.</p></div>
+  <div class="ing" id="arcList"></div>
+  <div class="ana"><b>Analogy: sending a letter by post</b>The sensor is the person who writes the news. The device puts it in an envelope with an address. The gateway is the post office that sends it out of the kampung. The cloud is the central sorting centre that keeps a copy of everything. The user interface is your letterbox, where you finally read it. <i>(Analogi: menghantar surat melalui pos. Sensor ialah orang yang menulis berita. Peranti memasukkannya ke dalam sampul dan menulis alamat. Get laluan (gateway) ialah pejabat pos yang menghantarnya keluar dari kampung. Awan ialah pusat penyusunan yang menyimpan salinan semuanya. Antara muka pengguna ialah peti surat anda, tempat anda akhirnya membacanya.)</i></div>
+  <h3>Follow one reading</h3>
+  <div class="prose"><p>The running example for this chapter is a water tank, 2 m deep, with an ultrasonic level sensor on the lid. Set the water level, then press <b>Send one reading</b> and follow the data from stop to stop. Try a level below 20 % too.</p></div>
+  <div class="ctrl"><label>Water level <input type="range" id="frL" min="5" max="95" value="50" style="width:180px"> <b id="frLv">50 %</b></label><button class="btn primary" id="frGo">▶ Send one reading</button><button class="btn" id="frNext" hidden>Next stop ▶</button></div>
+  <figure class="diagram scroll-x wide" style="margin:6px 0 0"><svg viewBox="0 0 900 260" id="frSvg" role="img" aria-label="Tank sensor, ESP32, gateway, cloud and phone, with a data packet moving between them"></svg></figure>
+  <div class="pan-hint">↔ Swipe sideways to see the whole picture</div>
+  <div class="say" id="frSay" aria-live="polite">Press <b>Send one reading</b>.</div>
+  <h3>Designing the "thing": connect, compute, communicate</h3>
+  <div class="prose"><p>The notes describe a smart device with three core jobs. It must <b>connect</b> to a network, <b>compute</b> (process the data and decide) and <b>communicate</b> (send and receive the data reliably and securely).</p></div>
+  <div class="adv">
+    <div><b>Connect</b>The link technology: Wi-Fi, Bluetooth, Zigbee, LoRa, Ethernet. Chosen by range, speed, power use and cost.</div>
+    <div><b>Compute</b>The processing: on the microcontroller, at the edge (a gateway nearby) or in the cloud. Example: the fan turns on when the room is hot.</div>
+    <div><b>Communicate</b>The messages: MQTT or HTTP over the internet. Goals: reliable, real-time and secure.</div>
+    <div><b>Together</b>A smart device should <i>sense</i> information, <i>process</i> it, and <i>send</i> it on.</div>
+  </div>
+  <h3>Which C is it?</h3>
+  <div class="prose"><p>Sort each item into connect, compute or communicate.</p></div>
+  <div class="sorter" id="cccSort"></div>
+  <div class="fb" id="cccFb" aria-live="polite"></div>
+</section>
+
+<!-- 7.2 -->
+<section class="topic" id="s2">
+  <h2><span class="n">7.2</span>Block 1: Sensors and actuators</h2>
+  <div class="key"><b>In one sentence</b>A <strong>sensor</strong> turns something physical (heat, distance, gas) into an electrical signal; an <strong>actuator</strong> turns an electrical signal back into action (move, switch, sound).</div>
+  <div class="twocol">
+    <div class="panel"><h3>Sensors: the senses (input)</h3><ul><li>Collect information from the environment</li><li>Temperature: LM35, DHT22, DS18B20</li><li>Gas and smoke: MQ-2</li><li>Motion: PIR</li><li>Distance and level: HC-SR04 ultrasonic</li><li>Soil moisture, light (LDR), current</li></ul></div>
+    <div class="panel"><h3>Actuators: the hands (output)</h3><ul><li>Perform an action in the real world</li><li>Relay: switches a bigger load ON or OFF</li><li>Motor, fan, water pump</li><li>Solenoid valve: opens or closes a pipe</li><li>LED, buzzer, servo</li></ul></div>
+  </div>
+  <h3>Sensor bench</h3>
+  <div class="prose"><p>Pick a sensor and change what it measures. Watch the kind of signal it sends and what the ESP32 pin actually reads. Sensors speak in four different "languages": an <b>analog</b> voltage, a <b>digital</b> ON/OFF, a <b>pulse</b> whose length means something, or a <b>data</b> message.</p></div>
+  <div class="chips" id="sbPick" role="group" aria-label="Sensor"></div>
+  <div class="sb">
+    <div class="hmi"><div class="hmi-title"><b id="sbTitle">SENSOR BENCH</b><span class="meta">ESP32 pin view</span></div>
+      <svg viewBox="0 0 520 170" id="sbSvg" role="img" aria-label="Signal from the sensor over time"></svg>
+      <div class="ex-tiles" id="sbTiles"></div>
+      <div class="ex-ctl" id="sbCtl"></div>
+    </div>
+    <div class="panel" id="sbInfo"></div>
+  </div>
+  <h3>Driving an actuator: why a relay?</h3>
+  <div class="prose"><p>An ESP32 pin gives only <b>3.3 V and a few milliamps</b> (about 20 mA is safe). A 12 V water pump needs far more. So the pin switches a <b>relay</b>, and the relay switches the pump's own power supply. Tap the pin to try it.</p></div>
+  <div class="rl">
+    <figure class="diagram scroll-x wide" style="margin:0"><svg viewBox="0 0 640 220" id="rlSvg" role="img" aria-label="ESP32 pin drives a relay module that switches a 12 V pump"></svg></figure>
+    <div><div class="row"><button class="btn primary" id="rlBtn" aria-pressed="false">GPIO 26: LOW (tap to set HIGH)</button><button class="btn" id="rlDirect">Try: pump straight on the pin</button></div><div class="say" id="rlSay" aria-live="polite">The pin is LOW, so the relay is off and the pump is stopped.</div></div>
+  </div>
+  <h3>Sensor or actuator?</h3>
+  <div class="sorter" id="saSort"></div>
+  <div class="fb" id="saFb" aria-live="polite"></div>
+</section>
+
+<!-- 7.3 -->
+<section class="topic" id="s3">
+  <h2><span class="n">7.3</span>Block 2: Devices, the brain</h2>
+  <div class="key"><b>In one sentence</b>The device is a small computer board that reads the sensors, decides what to do, drives the actuators and talks to the network.</div>
+  <div class="prose"><p>Two kinds of board are common. A <b>microcontroller</b> (ESP32, ESP8266, Arduino) runs one program, starts in a second, and uses very little power. A <b>single-board computer</b> (Raspberry Pi) runs a full operating system (Linux), so it can host a database, a web dashboard or a camera, but it needs more power and must be shut down properly.</p></div>
+  <div class="ana"><b>Analogy: a calculator and a laptop</b>A microcontroller is like a calculator: switch it on and it does its one job straight away, for months on a small battery. A Raspberry Pi is like a laptop: it can do almost anything, but it takes time to start, needs a proper charger, and you should not just pull the plug. <i>(Analogi: kalkulator dan komputer riba. Mikropengawal seperti kalkulator: hidupkan dan ia terus membuat satu tugasnya, berbulan-bulan dengan bateri kecil. Raspberry Pi seperti komputer riba: ia boleh membuat hampir apa sahaja, tetapi lambat dihidupkan, memerlukan pengecas yang betul, dan anda tidak patut mencabut palamnya begitu sahaja.)</i></div>
+  <h3>The four boards in the notes</h3>
+  <div class="prose"><p>Tap a board's name to highlight its column.</p></div>
+  <div class="scroll-x"><table class="cmp3 brd" id="brdTab"><thead></thead><tbody></tbody></table></div>
+  <p class="muted" style="font-size:14px;margin-top:6px">Figures are typical values for the common versions (ESP32-WROOM, NodeMCU ESP8266, Arduino Uno R3, Raspberry Pi 4). Cost: $ cheapest, $$$ dearest.</p>
+  <h3>Pick the board</h3>
+  <div class="prose"><p>Tick what your project needs. The picker scores each board and explains its choice.</p></div>
+  <div class="bp">
+    <div class="ms-tog" id="bpNeeds"></div>
+    <div class="panel" id="bpOut" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- 7.4 -->
+<section class="topic" id="s4">
+  <h2><span class="n">7.4</span>Block 3: The gateway</h2>
+  <div class="key"><b>In one sentence</b>The gateway is the bridge between the field devices and the internet: it <strong>collects</strong> their data, <strong>converts</strong> their protocols into one internet language, and <strong>forwards</strong> it to the cloud.</div>
+  <div class="prose"><p>Many sensors cannot reach the internet by themselves. A Zigbee sensor, a LoRa node or an RS-485 Modbus meter (<a href="chapter2.html">Chapter 2</a>, <a href="chapter3.html">Chapter 3</a>) each speak their own language. The gateway listens to all of them and passes the data on. Common gateways: a home <b>Wi-Fi router</b>, a <b>smartphone</b> (for Bluetooth wearables), a <b>Raspberry Pi</b>, a <b>Zigbee hub</b>, a <b>LoRaWAN gateway</b> and a DIN-rail <b>industrial IoT gateway</b> with RS-485 and 4G.</p></div>
+  <div class="adv">
+    <div><b>Collect</b>Gathers readings from many devices nearby.</div>
+    <div><b>Convert</b>Translates Zigbee, LoRa, Modbus or Bluetooth into internet messages (MQTT over TCP/IP).</div>
+    <div><b>Filter (edge)</b>Does some computing on site: drops repeated readings, averages, raises local alarms.</div>
+    <div><b>Protect and buffer</b>Adds security, and keeps data safe when the internet is down, then sends it later.</div>
+  </div>
+  <div class="ana"><b>Analogy: an interpreter at a meeting</b>Three visitors speak Japanese, Tamil and Arabic, and the head office only reads English. The interpreter listens to each one, writes every message in English, and sends a short summary instead of every word. That is a gateway. <i>(Analogi: jurubahasa dalam mesyuarat. Tiga pelawat bercakap bahasa Jepun, Tamil dan Arab, dan ibu pejabat hanya membaca bahasa Inggeris. Jurubahasa mendengar setiap seorang, menulis setiap mesej dalam bahasa Inggeris, dan menghantar ringkasan pendek, bukan setiap perkataan. Itulah get laluan.)</i></div>
+  <h3>Gateway at work</h3>
+  <div class="prose"><p>Three field devices send readings to a Raspberry Pi gateway. Press <b>Collect one round</b> to see each device's own frame and the internet message the gateway makes from it. Then switch the internet off, or turn the edge filter on, and watch what changes.</p></div>
+  <div class="hmi">
+    <div class="hmi-title"><b>EDGE GATEWAY · GW-01</b><span class="meta">Raspberry Pi · <span class="clk">--:--:--</span></span></div>
+    <div class="hmi-body scroll-x wide"><svg viewBox="0 0 900 300" id="gwSvg" role="img" aria-label="Three field devices send frames to the gateway, which sends MQTT messages to the cloud"></svg></div>
+    <div class="pan-hint">↔ Swipe sideways to see the whole picture</div>
+    <div class="ctl"><button class="hbtn go" id="gwGo">▶ Collect one round</button><button class="hbtn" id="gwNet" aria-pressed="true">Internet: UP</button><button class="hbtn" id="gwEdge" aria-pressed="false">Edge filter: OFF</button></div>
+    <div class="ex-tiles" id="gwTiles"></div>
+    <ul class="hlog" id="gwLog" aria-live="polite"></ul>
+  </div>
+  <h3>How devices talk to each other</h3>
+  <div class="prose"><p>Devices can talk <b>device-to-device (D2D)</b>, straight to each other over Bluetooth, Zigbee or ESP-NOW (ESP32 to ESP32), or <b>device-to-cloud</b>, through the gateway and the internet. Here a motion sensor switches a corridor light. Choose a path, switch the internet on or off, and walk past.</p></div>
+  <div class="dd">
+    <div>
+      <div class="seg" id="ddPath" role="group" aria-label="Path"><button aria-pressed="true" data-p="d2d">Device-to-device</button><button aria-pressed="false" data-p="d2c">Device-to-cloud</button></div>
+      <div class="row" style="margin-top:8px"><button class="btn" id="ddNet" aria-pressed="true">Internet: UP</button><button class="btn primary" id="ddWalk">🚶 Walk past</button></div>
+      <figure class="diagram scroll-x wide" style="margin:8px 0 0"><svg viewBox="0 0 640 200" id="ddSvg" role="img" aria-label="Motion sensor, light and cloud"></svg></figure>
+    </div>
+    <div class="panel" id="ddInfo" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- 7.5 -->
+<section class="topic" id="s5">
+  <h2><span class="n">7.5</span>Wireless links: Wi-Fi, Bluetooth, Zigbee, LoRa, 4G/5G</h2>
+  <div class="key"><b>In one sentence</b>There is no best radio: each one trades <strong>range</strong>, <strong>speed</strong>, <strong>power use</strong> and <strong>cost</strong>, so you choose the one that fits the job.</div>
+  <div class="prose"><p>The link between the device and the gateway is usually wireless. The rule of thumb: <b>far, fast and low-power, pick any two.</b> LoRa goes far on a tiny battery but is slow. Wi-Fi is fast but drinks power and reaches only one building. Tap a column to compare.</p></div>
+  <div class="scroll-x"><table class="cmp3 wl" id="wlTab"><thead></thead><tbody></tbody></table></div>
+  <p class="muted" style="font-size:14px;margin-top:6px">Ranges are typical, without obstacles; walls and trees cut them. LoRa in Malaysia uses the AS923 band (around 920 MHz). NB-IoT and LTE-M are low-power versions of 4G made for sensors.</p>
+  <h3>How far does it reach?</h3>
+  <div class="prose"><p>Pick a link. The rings show its typical range around one device (the scale grows ten times at each ring), with its speed and battery life below.</p></div>
+  <div class="chips" id="rgPick" role="group" aria-label="Wireless link"></div>
+  <div class="rg">
+    <figure class="diagram scroll-x wide" style="margin:0"><svg viewBox="0 0 560 330" id="rgSvg" role="img" aria-label="Range rings from 10 metres to 10 kilometres"></svg></figure>
+    <div class="panel" id="rgInfo"></div>
+  </div>
+  <div class="ana"><b>Analogy: talking, shouting and the phone</b>Bluetooth is whispering to the person next to you. Wi-Fi is talking normally across a room: clear and fast, but it tires you out. Zigbee is passing a message along a line of friends, each one repeating it (a mesh). LoRa is a slow, loud drum you can hear across the kampung. 4G/5G is a phone call: it reaches anywhere with signal, but you pay the telco. <i>(Analogi: berbisik, bercakap dan menelefon. Bluetooth ialah berbisik kepada orang di sebelah anda. Wi-Fi ialah bercakap biasa merentas bilik: jelas dan laju, tetapi memenatkan. Zigbee ialah menyampaikan pesanan melalui barisan kawan, setiap seorang mengulanginya (jaringan mesh). LoRa ialah bunyi gendang yang perlahan tetapi kuat, boleh didengar di seluruh kampung. 4G/5G ialah panggilan telefon: sampai ke mana-mana yang ada isyarat, tetapi anda membayar syarikat telekomunikasi.)</i></div>
+  <h3>Which link fits?</h3>
+  <div class="prose"><p>For each job, choose the link you would use. Some jobs have more than one good answer.</p></div>
+  <div id="wlScn"></div>
+</section>
+
+<!-- 7.6 -->
+<section class="topic" id="s6">
+  <h2><span class="n">7.6</span>Block 4: The cloud</h2>
+  <div class="key"><b>In one sentence</b>The cloud is a set of powerful servers on the internet that <strong>store</strong>, <strong>analyse</strong>, <strong>alert</strong> and <strong>visualise</strong> the data from every device, so you can monitor from anywhere.</div>
+  <div class="adv">
+    <div><b>Store</b>Keeps every reading with its time, for months or years.</div>
+    <div><b>Analyse</b>Finds trends, averages and patterns; big data and AI can predict faults.</div>
+    <div><b>Alert</b>Checks rules ("level below 20 %") and sends a notification, e-mail or SMS.</div>
+    <div><b>Visualise</b>Draws gauges, charts and maps for the dashboard, and passes commands back to devices.</div>
+  </div>
+  <h3>MQTT: how devices and the cloud exchange messages</h3>
+  <div class="prose"><p>Most IoT devices talk to the cloud with <b>MQTT</b>. Devices <b>publish</b> a message to a <b>topic</b>, such as <code>farm/tank1/level</code>. A server called the <b>broker</b> passes it to everyone who has <b>subscribed</b> to that topic. The sender does not need to know who is listening. A <code>#</code> at the end of a subscription means "everything below here". Press a button to publish.</p></div>
+  <div class="hmi">
+    <div class="hmi-title"><b>MQTT BROKER</b><span class="meta">publish / subscribe</span></div>
+    <div class="hmi-body scroll-x wide"><svg viewBox="0 0 900 320" id="mqSvg" role="img" aria-label="Two publishers, a broker and three subscribers"></svg></div>
+    <div class="pan-hint">↔ Swipe sideways to see the whole picture</div>
+    <div class="ctl" id="mqCtl"></div>
+    <div class="hmi-foot"><span class="alm step" id="mqSay">Press a publish button.</span></div>
+  </div>
+  <div class="ana"><b>Analogy: a Telegram channel</b>The admin posts once in the channel; everyone who has joined gets it, and the admin does not need to know who they are. MQTT topics are the channels, the broker is Telegram's server, and subscribing is joining the channel. <i>(Analogi: saluran Telegram. Pentadbir menghantar sekali dalam saluran; semua yang telah menyertai menerimanya, dan pentadbir tidak perlu tahu siapa mereka. Topik MQTT ialah saluran, broker ialah pelayan Telegram, dan melanggan ialah menyertai saluran.)</i></div>
+  <div class="scroll-x"><table class="cmp3 vs"><thead><tr><th></th><th>MQTT</th><th>HTTP</th></tr></thead><tbody>
+    <tr><td>Pattern</td><td>Publish / subscribe through a broker</td><td>Request / response, like opening a web page</td></tr>
+    <tr><td>Connection</td><td>Stays open; messages are pushed at once</td><td>Opens, sends, closes each time</td></tr>
+    <tr><td>Message size</td><td>Very small (header from 2 bytes)</td><td>Larger (text headers of hundreds of bytes)</td></tr>
+    <tr><td>Good for</td><td>Many small, frequent readings; commands back to devices</td><td>Occasional uploads; web pages and REST APIs</td></tr>
+  </tbody></table></div>
+  <h3>Cloud platforms</h3>
+  <div class="prose"><p>You do not have to build your own servers. A cloud platform gives you the broker, the database and the dashboard. Tap a platform.</p></div>
+  <div class="chips" id="cpPick" role="group" aria-label="Cloud platform"></div>
+  <div class="panel" id="cpInfo" aria-live="polite"></div>
+  <p class="muted" style="font-size:14px;margin-top:8px">The notes also list Google Cloud IoT. Google closed its IoT Core service in August 2023; Google Cloud users now connect devices through partner platforms or their own MQTT broker.</p>
+</section>
+
+<!-- 7.7 -->
+<section class="topic" id="s7">
+  <h2><span class="n">7.7</span>The user interface</h2>
+  <div class="key"><b>In one sentence</b>The user interface is where people meet the system: a <strong>mobile app</strong>, a <strong>web dashboard</strong> or a small <strong>LCD</strong> on the device, to see data, get alerts and send commands.</div>
+  <div class="prose"><p>It is the IoT version of the HMI you met in <a href="chapter4.html">Chapter 4</a>, and the same design rules apply: clear values with units, colour for alarms only, and the important things at the top. Below, the tank's phone dashboard runs in fast time (one second = one minute). Change how fast water is used, set your alarm level, and switch the pump from the phone.</p></div>
+  <div class="ui">
+    <div class="phone"><div class="ph-scr">
+      <div class="ph-bar"><span>Tangki Air 1</span><span class="clk">--:--:--</span></div>
+      <div class="ph-note" id="uiNote" hidden></div>
+      <svg viewBox="0 0 260 150" id="uiGauge" role="img" aria-label="Tank level gauge"></svg>
+      <svg viewBox="0 0 260 90" id="uiChart" role="img" aria-label="Level over the last hour"></svg>
+      <div class="ph-row"><span>Pump</span><button class="hslide" id="uiPump" aria-pressed="false" aria-label="Pump"><i></i></button></div>
+      <div class="ph-row"><span>Alarm below</span><b id="uiThV">20 %</b></div>
+    </div></div>
+    <div>
+      <div class="panel">
+        <label class="row" style="font-size:15px">Water use <input type="range" id="uiUse" min="0" max="4" step="0.5" value="1.5" style="width:160px"> <b id="uiUseV">1.5 %/min</b></label>
+        <label class="row" style="font-size:15px;margin-top:8px">Alarm level <input type="range" id="uiTh" min="10" max="50" step="5" value="20" style="width:160px"> <b id="uiThV2">20 %</b></label>
+        <div class="row" style="margin-top:8px"><button class="btn" id="uiAuto" aria-pressed="false">Auto pump: OFF</button></div>
+        <div class="lcd" aria-label="Local LCD on the device"><small>Local LCD on the ESP32</small><span id="uiLcd">LVL  50%  PUMP OFF</span></div>
+      </div>
+      <div class="say" id="uiSay" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="threecol" style="margin-top:14px">
+    <div class="panel"><h3>Mobile app</h3>Blynk or Arduino IoT Cloud app on the phone. Best for alerts and quick control on the move.</div>
+    <div class="panel"><h3>Web dashboard</h3>ThingSpeak or Node-RED in a browser. Best for big screens, charts and history.</div>
+    <div class="panel"><h3>Local display</h3>An LCD or OLED on the device. Still works when the internet is down; shows only the basics.</div>
+  </div>
+</section>
+
+<!-- 7.8 -->
+<section class="topic" id="s8">
+  <h2><span class="n">7.8</span>Put it together: design an IoT system</h2>
+  <div class="key"><b>In one sentence</b>Designing an IoT system means choosing one part for each block so that they suit the job, the distance, the power supply and the budget.</div>
+  <div class="prose"><p>Pick a project. For each block, choose the part you would use, then press <b>Check my design</b>.</p></div>
+  <div class="chips" id="dzPick" role="group" aria-label="Project"></div>
+  <div class="panel" id="dzBrief"></div>
+  <div id="dzSlots"></div>
+  <div class="row" style="margin-top:10px"><button class="btn primary" id="dzCheck">Check my design</button><button class="btn" id="dzShow">Show a good answer</button></div>
+  <div class="say" id="dzSay" aria-live="polite"></div>
+  <div class="note">Next: <b>Chapter 8: IoT in Monitoring Systems</b>, where these blocks are used in real monitoring projects and compared with SCADA.</div>
+</section>
+
+<!-- A-Z -->
+<section class="topic" id="s9">
+  <h2><span class="n">A–Z</span>Jargon buster</h2>
+  <div class="prose"><p>IoT architecture words in everyday language. Tap a card to flip it.</p></div>
+  <div class="jargon" style="margin-top:0"><div class="cards" id="jargon"></div></div>
+</section>
+
+<!-- Class game -->
+<section class="topic" id="s10">
+  <h2><span class="n">★</span>Class game: who answers?</h2>
+  <div class="prose"><p>Spin the wheel to pick a student to answer the lecturer's question. Once a name is picked it leaves the wheel, so everyone gets a turn.</p></div>
+  <div class="wheelbox" id="wheelBox">
+    <div class="wheel">
+      <div class="ptr" aria-hidden="true"></div>
+      <canvas id="wheelCv" width="800" height="800" role="img" aria-label="Wheel of student names"></canvas>
+      <button class="spin" id="spinBtn">SPIN</button>
+    </div>
+    <div>
+      <div class="panel winbox" aria-live="polite">
+        <div class="muted" style="font-size:15px" id="winLbl">Press SPIN to pick a student</div>
+        <div class="winner" id="winner">?</div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <label class="row" style="gap:6px;font-size:15px"><input type="checkbox" id="wRemove" checked> Remove a name once picked</label>
+      </div>
+      <p class="muted" style="font-size:15px;margin:8px 0" id="wCount"></p>
+      <div class="row">
+        <button class="btn" id="wReset">Put everyone back</button>
+        <button class="btn" id="wEdit">Edit names</button>
+        <button class="btn" id="wFull">Full screen ♪</button><button class="btn" id="wMusic" aria-pressed="false">♪ Music off</button>
+      </div>
+      <div class="panel" id="wEditor" hidden style="margin-top:12px">
+        <label for="wNames" style="font-weight:600">Student names, one per line</label>
+        <textarea id="wNames" rows="10"></textarea>
+        <p class="muted" style="font-size:13px;margin:6px 0">Names are saved only in this browser on this device. They are not put on the website, so students cannot see the list online.</p>
+        <div class="row"><button class="btn primary" id="wSave">Save names</button><button class="btn" id="wCancel">Cancel</button></div>
+      </div>
+      <details style="margin-top:12px;font-size:15px"><summary>Picked so far</summary><ol id="wPicked" style="margin:6px 0 0;padding-left:22px"></ol></details>
+    </div>
+  </div>
+</section>
+
+<footer>
+  Monitoring System Integration, Chapter 7: IoT Architecture and Components. Content from the lecture notes of Mohamad Shukor bin Abdul Rahim. All drawings and dashboards on this page are simplified illustrations for learning; the values are simulated.
+</footer>
+</div>
+</main>
+</div>
+<button class="btn theme-btn" id="themeBtn">Dark mode</button>
+<script>
+(function(){
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const press=(g,b)=>g.forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
+const sleep=ms=>new Promise(r=>setTimeout(r,reduce?Math.min(ms,150):ms));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const tween=(ms,fn)=>new Promise(res=>{if(reduce)ms=1;const t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/ms);fn(k);k<1?requestAnimationFrame(f):res()};requestAnimationFrame(f)});
+const NS='http://www.w3.org/2000/svg';
+const bitsOf=ch=>{const c=ch.charCodeAt(0)&255;return [...Array(8)].map((_,i)=>(c>>i)&1)};
+function rng(seed){return ()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* Theme */
+const tb=$('#themeBtn');
+function isDark(){const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches}
+function setThemeLabel(){tb.textContent=isDark()?'Light mode':'Dark mode';
+  $$('meta[name=theme-color]').forEach(m=>{m.content=isDark()?'#1E252B':'#D9DCDF';if(document.documentElement.dataset.theme)m.removeAttribute('media')})}
+const savedTheme=store.get('scada-theme'); if(savedTheme) document.documentElement.dataset.theme=savedTheme;
+setThemeLabel();
+tb.onclick=()=>{const n=isDark()?'light':'dark';document.documentElement.dataset.theme=n;store.set('scada-theme',n);setThemeLabel()};
+
+/* Nav + progress */
+const secs=[...$$('section.topic')];
+const nav=$('#navlist');
+secs.forEach(s=>{const h=s.querySelector('h2');const n=h.querySelector('.n').textContent;const t=[...h.childNodes].filter(x=>x.nodeType===3).map(x=>x.textContent).join('').trim();
+  nav.insertAdjacentHTML('beforeend',`<li><a href="#${s.id}" data-s="${s.id}"><span class="n">${n}</span>${t}</a></li>`)});
+let seen=new Set((store.get('ch7-seen')||[]).filter(id=>document.getElementById(id)));
+function renderProg(){$$('.side a[data-s]').forEach(a=>a.classList.toggle('seen',seen.has(a.dataset.s)));
+  $('#progTxt').textContent=`${seen.size} of ${secs.length} sections visited`;$('#progBar').style.width=(seen.size/secs.length*100)+'%'}
+renderProg();
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){const id=e.target.id;
+  $$('.side a[data-s]').forEach(a=>a.classList.toggle('here',a.dataset.s===id));
+  /* Scroll only the menu sideways; scrollIntoView would also move the page and stop a swipe on iPhone. */
+  const cur=$(`.side a[data-s="${id}"]`); if(cur&&innerWidth<1080){
+    const d=cur.getBoundingClientRect().left-nav.getBoundingClientRect().left;
+    nav.scrollLeft=nav.scrollLeft+d-(nav.clientWidth-cur.offsetWidth)/2}
+  if(!seen.has(id)){seen.add(id);store.set('ch7-seen',[...seen]);renderProg()}}})},{rootMargin:'-40% 0px -55% 0px'});
+secs.forEach(s=>io.observe(s));
+/* Clocks on HMI title bars */
+setInterval(()=>{const t=new Date().toLocaleTimeString('en-GB');$$('.clk').forEach(c=>c.textContent=t)},1000);
+
+/* ===== Chapter 7 helpers ===== */
+const S=(tag,a,p)=>{const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const T=(p,x,y,s,a={})=>{const t=S('text',Object.assign({x,y},a),p);if(a.fill)t.style.fill=a.fill;t.textContent=s;return t};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+/* Small icons, drawn centred on (x,y). Fixed mid-tone colours so they read on light and dark backgrounds. */
+const IC={
+  tank(g,x,y,lvl,id){S('rect',{x:x-30,y:y-36,width:60,height:72,rx:4,fill:'none',stroke:'#8A99A6','stroke-width':3},g);
+    const w=S('rect',{x:x-27,y:y+33-66*lvl,width:54,height:66*lvl,fill:'#2F6FB5',opacity:.85},g);if(id)w.id=id;
+    S('rect',{x:x-12,y:y-46,width:24,height:12,rx:2,fill:'#F0C04A'},g);return w},
+  board(g,x,y,lab){S('rect',{x:x-38,y:y-24,width:76,height:48,rx:4,fill:'#1F5130',stroke:'#3FB950','stroke-width':2},g);
+    S('rect',{x:x-14,y:y-12,width:28,height:24,fill:'#111'},g);
+    for(let i=0;i<7;i++){S('line',{x1:x-33+i*11,y1:y-24,x2:x-33+i*11,y2:y-30,stroke:'#C9CED3','stroke-width':2},g);S('line',{x1:x-33+i*11,y1:y+24,x2:x-33+i*11,y2:y+30,stroke:'#C9CED3','stroke-width':2},g)}
+    if(lab)T(g,x,y+4,lab,{'text-anchor':'middle','font-size':12,fill:'#fff','font-weight':600})},
+  router(g,x,y){S('rect',{x:x-36,y:y-10,width:72,height:28,rx:5,fill:'#34424D',stroke:'#8A99A6','stroke-width':2},g);
+    S('line',{x1:x-22,y1:y-10,x2:x-28,y2:y-34,stroke:'#8A99A6','stroke-width':3},g);S('line',{x1:x+22,y1:y-10,x2:x+28,y2:y-34,stroke:'#8A99A6','stroke-width':3},g);
+    [0,1,2].forEach(i=>S('circle',{cx:x-16+i*12,cy:y+4,r:3,fill:'#3FB950'},g))},
+  cloud(g,x,y){S('path',{d:`M${x-40},${y+18} a18,18 0 0 1 4,-34 a24,24 0 0 1 44,-8 a18,18 0 0 1 28,18 a14,14 0 0 1 -6,24 z`,fill:'#4C6A8A',stroke:'#8FB3D9','stroke-width':2},g)},
+  phone(g,x,y){S('rect',{x:x-20,y:y-36,width:40,height:72,rx:7,fill:'#222',stroke:'#8A99A6','stroke-width':2},g);
+    S('rect',{x:x-15,y:y-28,width:30,height:52,rx:2,fill:'#2F6FB5'},g);S('rect',{x:x-10,y:y-6,width:20,height:24,fill:'#7FE3FF',opacity:.8},g)},
+  pir(g,x,y){S('rect',{x:x-16,y:y-6,width:32,height:26,rx:3,fill:'#E9EEF2',stroke:'#8A99A6','stroke-width':2},g);S('path',{d:`M${x-13},${y-6} a13,13 0 0 1 26,0z`,fill:'#fff',stroke:'#8A99A6','stroke-width':2},g)},
+  lamp(g,x,y){const c=S('circle',{cx:x,cy:y,r:18,fill:'#5B6771',stroke:'#8A99A6','stroke-width':3},g);S('rect',{x:x-8,y:y+16,width:16,height:10,fill:'#8A99A6'},g);return c}
+};
+
+/* ===== Hero ===== */
+(function(){const g=$('#heroSvg');const X=[100,300,500,700,900],Y=100;
+  for(let i=0;i<4;i++)S('line',{x1:X[i]+55,y1:Y,x2:X[i+1]-55,y2:Y,stroke:'#5AA8FF','stroke-width':3,class:'flowline'},g);
+  IC.tank(g,X[0],Y,.5);IC.board(g,X[1],Y,'ESP32');IC.router(g,X[2],Y+6);IC.cloud(g,X[3],Y);IC.phone(g,X[4],Y);
+  [['1 · Sensor','HC-SR04 on the lid'],['2 · Device','reads and decides'],['3 · Gateway','Wi-Fi router'],['4 · Cloud','stores and alerts'],['User interface','phone dashboard']]
+    .forEach((l,i)=>{T(g,X[i],Y+70,l[0],{'text-anchor':'middle','font-size':17,class:'lb'});T(g,X[i],Y+92,l[1],{'text-anchor':'middle','font-size':13,class:'dim'})});
+  T(g,500,32,'data →',{'text-anchor':'middle','font-size':13,class:'dim'});
+})();
+
+/* ===== 7.1 Architecture list ===== */
+$('#arcList').innerHTML=[['#D35400','1 · Sensors and actuators','Sense the world and act on it','Thermometer, level sensor, relay, pump'],
+  ['#2E7A39','2 · Device','The brain on site','ESP32, ESP8266, Arduino, Raspberry Pi'],
+  ['#B87F00','3 · Gateway and network','The bridge to the internet','Wi-Fi router, LoRaWAN gateway, Zigbee hub'],
+  ['#1B5AA6','4 · Cloud','Store, analyse, alert','ThingSpeak, Blynk, AWS IoT, Azure IoT'],
+  ['#6C4AB6','On top: user interface','Where people see and control','Phone app, web dashboard, LCD']]
+  .map(r=>`<div style="--c:${r[0]}"><b>${r[1]}</b>${r[2]}<br><i>${r[3]}</i></div>`).join('');
+
+/* ===== 7.1 Follow one reading ===== */
+(function(){const g=$('#frSvg'),X=[90,270,450,630,810];let st=-1,busy=false,L=50;
+  const names=['Sensor','Device (ESP32)','Gateway','Cloud','User interface'];
+  for(let i=0;i<4;i++)S('line',{x1:X[i]+70,y1:95,x2:X[i+1]-70,y2:95,stroke:'var(--pipe)','stroke-width':3,'stroke-dasharray':'6 6'},g);
+  const stg=X.map((x,i)=>{const s=S('g',{class:'stg'},g);S('rect',{x:x-70,y:35,width:140,height:120,rx:6},s);T(s,x,178,names[i],{'text-anchor':'middle','font-size':16,class:'lb'});return s});
+  const wt=IC.tank(stg[0],X[0],100,.5,'frWater');IC.board(stg[1],X[1],95,'ESP32');IC.router(stg[2],X[2],100);IC.cloud(stg[3],X[3],98);IC.phone(stg[4],X[4],95);
+  const dt=X.map(x=>T(g,x,212,'',{'text-anchor':'middle',class:'dat'}));
+  const dot=S('circle',{cx:X[0],cy:95,r:11,fill:'var(--sel)',stroke:'#fff','stroke-width':2,opacity:0},g);
+  const lv=()=>L,d=()=>2-2*L/100,echo=()=>2*d()/343*1000;
+  $('#frL').oninput=e=>{L=+e.target.value;$('#frLv').textContent=L+' %';wt.setAttribute('y',100+33-66*L/100);wt.setAttribute('height',66*L/100)};
+  const t=()=>{const n=new Date();return n.toTimeString().slice(0,5)};
+  const txt=[()=>[`<b>Stop 1, sensor.</b> The HC-SR04 on the lid sends a burst of sound down to the water. The echo comes back after <b>${echo().toFixed(2)} ms</b>. That time is all the sensor knows; it does not know "percent".`,`echo ${echo().toFixed(2)} ms`],
+    ()=>[`<b>Stop 2, device (ESP32).</b> It turns time into distance: 343 m/s × ${echo().toFixed(2)} ms ÷ 2 = <b>${d().toFixed(2)} m</b> from the lid to the water. The tank is 2.00 m deep, so the water is ${(2-d()).toFixed(2)} m deep = <b>${lv()} %</b>. It packs this into a small message.`,`{"level":${lv()}}`],
+    ()=>[`<b>Stop 3, gateway (the Wi-Fi router).</b> It wraps the message in internet packets (TCP/IP, <a href="chapter2.html">Chapter 2</a>) and sends it out of the building to the cloud.`,'TCP/IP → internet'],
+    ()=>L<20?[`<b>Stop 4, cloud.</b> It saves the reading with the time ${t()}, adds it to the chart, and checks the rule <i>level below 20 %?</i> <b style="color:var(--alarm)">YES</b>, so it sends an alert to the phone.`,'saved · ALERT!']
+            :[`<b>Stop 4, cloud.</b> It saves the reading with the time ${t()}, adds it to the chart, and checks the rule <i>level below 20 %?</i> No, so there is no alert.`,`saved ${t()} · rule OK`],
+    ()=>L<20?[`<b>Stop 5, user interface.</b> The phone buzzes: <b style="color:var(--alarm)">⚠ Tangki Air 1 low: ${lv()} %</b>. The user can press <i>Pump ON</i>, and that command travels back down the same road: cloud → gateway → ESP32 → relay → pump.`,`⚠ LOW ${lv()} %`]
+            :[`<b>Stop 5, user interface.</b> The dashboard shows <b>${lv()} %</b>. The whole trip takes well under a second. Commands, such as <i>Pump ON</i>, travel back down the same road in reverse.`,`${lv()} %`]];
+  async function go(i){busy=true;st=i;stg.forEach((s,k)=>{s.classList.toggle('on',k===i);s.classList.remove('alm')});
+    if(i>0){dot.setAttribute('opacity',1);const a=X[i-1],b=X[i];await tween(900,k=>dot.setAttribute('cx',a+(b-a)*k))}else{dot.setAttribute('cx',X[0]);dot.setAttribute('opacity',1)}
+    const r=txt[i]();$('#frSay').innerHTML=r[0];dt[i].textContent=r[1];
+    if(L<20&&i>=3){stg[i].classList.add('alm');dt[i].style.fill='var(--alarm)'}else dt[i].style.fill='';
+    $('#frNext').hidden=i>=4;if(i>=4){$('#frGo').textContent='▶ Send another reading';dot.setAttribute('opacity',0)}busy=false}
+  $('#frGo').onclick=()=>{if(busy)return;dt.forEach(x=>x.textContent='');go(0)};
+  $('#frNext').onclick=()=>{if(!busy&&st<4)go(st+1)};
+})();
+
+/* ===== Generic sorter ===== */
+function sorter(box,fb,items,opts){let right=0,done=0;
+  box.innerHTML=items.map((it,i)=>`<div class="it" data-i="${i}"><p>${it[0]}</p><div class="row">${opts.map((o,k)=>`<button class="chip" data-k="${k}">${o}</button>`).join('')}</div><div class="why" hidden></div></div>`).join('');
+  box.querySelectorAll('.it').forEach(d=>{const it=items[+d.dataset.i];d.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{if(d.dataset.done)return;d.dataset.done=1;done++;
+    const ok=+c.dataset.k===it[1];if(ok)right++;c.classList.add(ok?'right':'wrong');if(!ok)d.querySelector(`.chip[data-k="${it[1]}"]`).classList.add('right');
+    d.classList.add(ok?'right':'wrong');const w=d.querySelector('.why');w.hidden=false;w.innerHTML=(ok?'✔ ':'✘ ')+it[2];
+    fb.className='fb'+(done===items.length?(right===items.length?' good':''):'');fb.textContent=`${right} of ${done} right`+(done===items.length?(right===items.length?'. Perfect!':'. Read the notes under the red ones.'):'')})})}
+sorter($('#cccSort'),$('#cccFb'),[
+  ['The ESP32 has a Wi-Fi radio built in.',0,'Connect: the link technology that joins the device to a network.'],
+  ['If the level is below 20 %, switch the pump ON.',1,'Compute: a decision made from the data.'],
+  ['Publish {"level":50} to the topic farm/tank1/level using MQTT.',2,'Communicate: sending the data as a message with a protocol.'],
+  ['A LoRa module that reaches 5 km.',0,'Connect: another link technology, chosen for its long range.'],
+  ['Average 10 readings to remove noise before sending.',1,'Compute: processing on the device (or at the edge).'],
+  ['Encrypt the message so nobody can read or change it on the way.',2,'Communicate: one of the three goals, secure communication.']],['Connect','Compute','Communicate']);
+
+/* ===== 7.2 Sensor bench ===== */
+(function(){const adc=V=>Math.round(clamp(V,0,3.3)/3.3*4095);
+  const bits=(n,w)=>(n>>>0).toString(2).padStart(w,'0').replace(/(.{4})/g,'$1 ').trim();
+  const SB=[
+    {n:'LM35',what:'Temperature',kind:'analog',q:'Temperature',u:'°C',min:0,max:100,st:1,v:30,
+     sig:'Analog voltage: 10 mV for every °C',wire:'3 pins: power, GND, OUT to an analog (ADC) pin',use:'Room, panel and motor temperature',
+     f(v){const V=v*0.01;return{y:V/3.3,tiles:[['Pin voltage',V.toFixed(2)+' V'],['ADC count (0–4095)',adc(V)],['ESP32 works out',v.toFixed(0)+' °C']],say:`The ESP32's 12-bit ADC turns 0–3.3 V into a number from 0 to 4095. ${V.toFixed(2)} V gives about ${adc(V)}, and ${V.toFixed(2)} V ÷ 0.01 V/°C = ${v} °C.`}}},
+    {n:'Soil moisture',what:'Soil moisture (capacitive)',kind:'analog',q:'Soil moisture',u:'%',min:0,max:100,st:1,v:40,
+     sig:'Analog voltage: high when dry, low when wet',wire:'3 pins: 3.3 V, GND, AOUT to an ADC pin',use:'Smart farming, garden watering',
+     f(v){const V=2.8-1.6*v/100;return{y:V/3.3,tiles:[['Pin voltage',V.toFixed(2)+' V'],['ADC count (0–4095)',adc(V)],['ESP32 works out',v+' %']],say:`Wet soil gives a lower voltage. The program is calibrated so that 2.80 V (dry, in air) = 0 % and 1.20 V (in water) = 100 %.`}}},
+    {n:'MQ-2',what:'Gas and smoke (LPG, methane, smoke)',kind:'analog',q:'Gas',u:'ppm',min:200,max:10000,st:100,v:400,
+     sig:'Analog voltage that rises with gas; also a digital "alarm" pin',wire:'4 pins: 5 V, GND, AOUT, DOUT',use:'Kitchen and gas-store leak alarms',
+     f(v){const V=0.3+2.7*Math.log10(v/200)/Math.log10(50);return{y:V/3.3,tiles:[['Pin voltage',V.toFixed(2)+' V'],['ADC count (0–4095)',adc(V)],['ESP32 works out',v+' ppm']],say:v>=2000?`Above the alarm limit set in the program (2000 ppm): the ESP32 would sound the buzzer and send an alert.`:`The curve is not a straight line, so the program uses a calibration curve from the datasheet to turn volts into ppm.`}}},
+    {n:'PIR',what:'Motion (body heat moving)',kind:'digital',q:'',u:'',
+     sig:'Digital: HIGH (3.3 V) while it sees movement, then LOW',wire:'3 pins: 5 V, GND, OUT to any digital pin',use:'Lights, alarms, people counting',
+     f(){const on=pirOn();return{y:on?1:0,tiles:[['Pin voltage',on?'3.3 V':'0 V'],['digitalRead()',on?'1 (HIGH)':'0 (LOW)'],['Meaning',on?'Someone moved':'No movement']],say:on?'The PIR holds its output HIGH for a few seconds after it sees movement (the time is set by a small knob on the board).':'Press <b>Walk past</b> to make the sensor see movement.'}}},
+    {n:'HC-SR04',what:'Distance (ultrasonic)',kind:'pulse',q:'Distance',u:'cm',min:2,max:400,st:1,v:100,
+     sig:'Pulse: the ECHO pin stays HIGH as long as the sound takes to come back',wire:'4 pins: 5 V, GND, TRIG, ECHO',use:'Tank level, parking sensors, robots',
+     f(v){const us=v*58;return{w:v/400,tiles:[['Echo pulse',us.toLocaleString('en')+' µs'],['ESP32 measures','pulseIn() = '+us],['ESP32 works out',(us/58).toFixed(0)+' cm']],say:`Sound goes down and back, so distance = time × 343 m/s ÷ 2, which is the same as microseconds ÷ 58 for centimetres. A longer pulse means the object is further away.`}}},
+    {n:'DHT22',what:'Temperature and humidity',kind:'data',q:'Temperature',u:'°C',min:-10,max:60,st:0.5,v:28,
+     sig:'Digital data: a 40-bit message on one wire, every 2 s',wire:'3 pins: 3.3 V, GND, DATA to any digital pin (with a pull-up)',use:'Weather stations, server rooms, greenhouses',
+     f(v){const rh=650,tt=Math.round(v*10),tw=tt<0?(0x8000|(-tt)):tt,sum=((rh>>8)+(rh&255)+(tw>>8)+(tw&255))&255;
+       return{data:true,tiles:[['Humidity bits',bits(rh,16)],['Temperature bits',bits(tw,16)],['Checksum',bits(sum,8)],['Library decodes','65.0 % · '+v.toFixed(1)+' °C']],say:`The DHT22 does its own measuring and sends numbers, not a voltage: humidity × 10 (650), temperature × 10 (${tt}), then a checksum so the ESP32 can spot a damaged message.`}}}];
+  let cur=SB[0],pirT=0;const pirOn=()=>performance.now()<pirT;
+  const g=$('#sbSvg');S('rect',{x:0,y:0,width:520,height:170,fill:'#0D1317'},g);
+  [[20,'3.3 V'],[150,'0 V']].forEach(r=>{S('line',{x1:44,y1:r[0],x2:516,y2:r[0],stroke:'#34424D','stroke-dasharray':'4 4'},g);T(g,40,r[0]+4,r[1],{'text-anchor':'end','font-size':13,fill:'#8A99A6'})});
+  const pl=S('polyline',{fill:'none',stroke:'#3FB950','stroke-width':2.5},g);let H=[],ph=0,dbits=[];
+  function sample(){let y;
+    if(cur.kind==='analog')y=cur.f(cur.v).y+(Math.random()-.5)*.01;
+    else if(cur.kind==='digital')y=cur.f().y;
+    else if(cur.kind==='pulse'){const w=Math.max(1,Math.round(cur.f(cur.v).w*16));y=(ph%24)<w?1:0;ph++}
+    else{if(ph%40===0){const r=cur.f(cur.v).tiles;dbits=(r[0][1]+r[1][1]+r[2][1]).replace(/ /g,'').split('').map(Number)}const k=ph%40;y=k<dbits.length/2?dbits[k*2]:0;ph++}
+    H.push(clamp(y,0,1));if(H.length>95)H.shift();
+    pl.setAttribute('points',H.map((v,i)=>{const x=516-(H.length-1-i)*5,yy=150-v*130,py=i?150-H[i-1]*130:yy;return `${x},${py} ${x},${yy}`}).join(' '))}
+  function info(){const r=cur.kind==='digital'?cur.f():cur.f(cur.v);
+    $('#sbTiles').innerHTML=r.tiles.map(t=>`<div><div class="k">${t[0]}</div><div class="v"${t[1].length>12?' style="font-size:15px"':''}>${t[1]}</div></div>`).join('');
+    $('#sbInfo').innerHTML=`<h3>${cur.n}</h3><span class="kind ${cur.kind}">${cur.kind.toUpperCase()}</span><dl><dt>Measures</dt><dd>${cur.what}</dd><dt>Signal</dt><dd>${cur.sig}</dd><dt>Wiring</dt><dd>${cur.wire}</dd><dt>Typical use</dt><dd>${cur.use}</dd></dl><div class="say" style="margin-top:10px">${r.say}</div>`}
+  function pick(s){cur=s;H=[];ph=0;$('#sbTitle').textContent=s.n.toUpperCase()+' · '+s.kind.toUpperCase();
+    press($$('#sbPick .chip'),$$('#sbPick .chip')[SB.indexOf(s)]);
+    $('#sbCtl').innerHTML=s.kind==='digital'?'<button class="hbtn go" id="sbWalk">🚶 Walk past</button>':`<label>${s.q} <input type="range" id="sbR" min="${s.min}" max="${s.max}" step="${s.st}" value="${s.v}"></label><b id="sbRv">${s.v} ${s.u}</b>`;
+    if(s.kind==='digital')$('#sbWalk').onclick=()=>{pirT=performance.now()+3000;info();setTimeout(info,3050)};
+    else $('#sbR').oninput=e=>{s.v=+e.target.value;$('#sbRv').textContent=s.v+' '+s.u;info()};info()}
+  $('#sbPick').innerHTML=SB.map(s=>`<button class="chip" aria-pressed="false">${s.n}</button>`).join('');
+  $$('#sbPick .chip').forEach((b,i)=>b.onclick=()=>pick(SB[i]));pick(SB[0]);
+  let on=false;new IntersectionObserver(e=>{on=e[0].isIntersecting}).observe($('#sbSvg'));
+  setInterval(()=>{if(on&&!document.hidden)sample()},120);
+})();
+
+/* ===== 7.2 Relay ===== */
+(function(){const g=$('#rlSvg');let hi=false;
+  S('rect',{x:20,y:50,width:130,height:110,rx:6,fill:'#1F5130',stroke:'#3FB950','stroke-width':2},g);T(g,85,80,'ESP32',{'text-anchor':'middle','font-size':18,fill:'#fff',class:'lb'});
+  T(g,85,140,'3.3 V, ~20 mA',{'text-anchor':'middle','font-size':12,fill:'#C9F2CF'});T(g,150,103,'GPIO 26 ●',{'text-anchor':'end','font-size':12,fill:'#fff'});
+  const sw=S('path',{d:'M150,100 H240',stroke:'var(--off)','stroke-width':4,fill:'none'},g);
+  S('rect',{x:240,y:40,width:150,height:130,rx:6,fill:'#1B3A66',stroke:'#5AA8FF','stroke-width':2},g);T(g,315,62,'RELAY MODULE',{'text-anchor':'middle','font-size':13,fill:'#fff',class:'lb'});
+  S('rect',{x:262,y:80,width:40,height:50,rx:3,fill:'#2F6FB5',stroke:'#9CC7F5'},g);T(g,282,145,'coil',{'text-anchor':'middle','font-size':11,fill:'#D6E6F8'});
+  S('circle',{cx:330,cy:120,r:4,fill:'#fff'},g);S('circle',{cx:370,cy:95,r:4,fill:'#fff'},g);
+  const arm=S('line',{x1:330,y1:120,x2:368,y2:120,stroke:'#fff','stroke-width':4,'stroke-linecap':'round'},g);T(g,350,145,'switch',{'text-anchor':'middle','font-size':11,fill:'#D6E6F8'});
+  const pw=S('path',{d:'M370,95 H470 V60 H560 M330,120 V190 H600 V150',stroke:'var(--off)','stroke-width':4,fill:'none'},g);
+  S('rect',{x:470,y:20,width:90,height:40,rx:4,fill:'var(--panel)',stroke:'var(--pipe)','stroke-width':2},g);T(g,515,45,'12 V supply',{'text-anchor':'middle','font-size':13});
+  S('circle',{cx:600,cy:110,r:34,fill:'var(--panel)',stroke:'var(--pipe)','stroke-width':3},g);
+  const imp=S('g',{class:'imp'},g);for(let k=0;k<4;k++)S('path',{d:'M600,110 l0,-24 a8,8 0 0 1 10,6z',fill:'var(--sel)',transform:`rotate(${k*90} 600 110)`},imp);
+  S('path',{d:'M560,60 H600 V76',stroke:'var(--pipe)','stroke-width':3,fill:'none'},g);T(g,636,212,'12 V pump (~1 A)',{'text-anchor':'end','font-size':13});
+  function draw(){sw.setAttribute('stroke',hi?'var(--sel)':'var(--off)');arm.setAttribute('x2',hi?368:368);arm.setAttribute('y2',hi?97:120);
+    pw.setAttribute('stroke',hi?'var(--alarm)':'var(--off)');imp.classList.toggle('run',hi);
+    const b=$('#rlBtn');b.setAttribute('aria-pressed',hi);b.textContent=hi?'GPIO 26: HIGH (tap to set LOW)':'GPIO 26: LOW (tap to set HIGH)';
+    $('#rlSay').innerHTML=hi?'The pin goes HIGH, a small current flows into the relay coil, the coil pulls the switch closed, and the <b>12 V supply</b> drives the pump. The ESP32 never carries the pump current.':'The pin is LOW, so the relay is off and the pump is stopped.'}
+  $('#rlBtn').onclick=()=>{hi=!hi;draw()};
+  $('#rlDirect').onclick=()=>{$('#rlSay').innerHTML='<b style="color:var(--alarm)">✘ Do not do this.</b> The pin can give about 20 mA at 3.3 V, but the pump wants about 1 A at 12 V: fifty times more current at almost four times the voltage. The pump would not turn, and the ESP32 pin could be damaged. That is why every IoT output that moves something big goes through a relay or a driver.'};
+  draw();
+})();
+sorter($('#saSort'),$('#saFb'),[
+  ['DHT22',0,'Sensor: measures temperature and humidity.'],['Relay module',1,'Actuator: switches a load ON or OFF.'],['PIR',0,'Sensor: detects movement.'],
+  ['Water pump',1,'Actuator: moves water.'],['MQ-2',0,'Sensor: detects gas and smoke.'],['Buzzer',1,'Actuator: makes a sound.'],
+  ['Solenoid valve',1,'Actuator: opens or closes a pipe.'],['HC-SR04',0,'Sensor: measures distance.'],['Servo motor',1,'Actuator: turns to an angle.'],['LDR',0,'Sensor: measures light.']],['Sensor','Actuator']);
+
+/* ===== Comparison table helper (tap a column to highlight it) ===== */
+function cmpTable(tab,cols,rows){
+  tab.querySelector('thead').innerHTML='<tr><th></th>'+cols.map((c,i)=>`<th data-c="${i}">${c[0]}${c[1]?'<small>'+c[1]+'</small>':''}</th>`).join('')+'</tr>';
+  tab.querySelector('tbody').innerHTML=rows.map(r=>'<tr><th>'+r[0]+'</th>'+r.slice(1).map((v,i)=>`<td data-c="${i}">${v}</td>`).join('')+'</tr>').join('');
+  tab.querySelectorAll('thead th[data-c]').forEach(h=>h.onclick=()=>{const c=h.dataset.c,on=!h.classList.contains('hl');
+    tab.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('hl',on&&x.dataset.c===c))})}
+
+/* ===== 7.3 Boards ===== */
+cmpTable($('#brdTab'),[['ESP32',''],['ESP8266','NodeMCU'],['Arduino Uno','R3'],['Raspberry Pi','4']],[
+  ['Type','Microcontroller','Microcontroller','Microcontroller','Single-board computer (runs Linux)'],
+  ['Processor','Dual-core, 240 MHz','Single-core, 80–160 MHz','ATmega328P, 16 MHz','Quad-core, 1.5 GHz'],
+  ['Memory','520 KB RAM, 4 MB flash','About 80 KB RAM, 4 MB flash','2 KB RAM, 32 KB flash','1–8 GB RAM, microSD card'],
+  ['Wireless','Wi-Fi and Bluetooth (BLE)','Wi-Fi only','None (add a module)','Wi-Fi, Bluetooth and Ethernet'],
+  ['Analog inputs','Up to 18 (12-bit)','1 (10-bit)','6 (10-bit)','None (needs an ADC chip)'],
+  ['Logic voltage','3.3 V','3.3 V','5 V','3.3 V (5 V, 3 A supply)'],
+  ['Power use','Low; deep sleep a few µA','Low','Low','High; needs mains power'],
+  ['Programmed with','Arduino IDE, MicroPython','Arduino IDE, MicroPython','Arduino IDE','Python, Node-RED, any Linux program'],
+  ['Best for','Most IoT sensor nodes','Cheapest single Wi-Fi sensor','Learning, simple 5 V control','Gateway, edge computing, camera'],
+  ['Cost','$','$','$$','$$$']]);
+(function(){const NEED=[['wifi','Wi-Fi to reach the internet'],['ble','Bluetooth as well'],['batt','Runs on a battery for months'],['analog','Several analog sensors'],
+    ['cam','Camera, video or AI on the board'],['host','Host a local database or dashboard'],['cheap','Lowest possible cost'],['five','Plugs straight into 5 V sensors and shields']];
+  const B=[{n:'ESP32',s:{wifi:3,ble:3,batt:3,analog:3,cam:1,host:0,cheap:2,five:1},why:'Wi-Fi and Bluetooth built in, up to 18 analog inputs, and a deep-sleep mode of a few microamps for battery nodes. The usual choice for an IoT sensor node.'},
+    {n:'ESP8266',s:{wifi:3,ble:0,batt:2,analog:1,cam:0,host:0,cheap:3,five:1},why:'The cheapest way to put one sensor on Wi-Fi. But it has only one analog input and no Bluetooth.'},
+    {n:'Arduino Uno',s:{wifi:0,ble:0,batt:2,analog:2,cam:0,host:0,cheap:2,five:3},why:'Simple, tough and 5 V, with many shields and examples. It has no wireless, so for IoT you must add a Wi-Fi or LoRa module.'},
+    {n:'Raspberry Pi',s:{wifi:3,ble:3,batt:0,analog:0,cam:3,host:3,cheap:0,five:0},why:'A real Linux computer: camera, AI, a local database and dashboard. Ideal as the gateway or edge computer, but it needs mains power (5 V, 3 A) and has no analog inputs.'}];
+  const sel=new Set(['wifi','batt']);
+  $('#bpNeeds').innerHTML=NEED.map(n=>`<button aria-pressed="${sel.has(n[0])}" data-k="${n[0]}"><i></i>${n[1]}</button>`).join('');
+  function run(){if(!sel.size){$('#bpOut').innerHTML='<p class="muted">Tick at least one need.</p>';return}
+    const sc=B.map(b=>{const miss=[...sel].filter(k=>!b.s[k]);return{b,miss,v:[...sel].reduce((a,k)=>a+b.s[k],0)-miss.length*4}}),max=Math.max(...sc.map(x=>x.v)),top=Math.max(1,...sc.map(x=>x.v));
+    const best=sc.filter(x=>x.v===max);
+    $('#bpOut').innerHTML=`<div class="muted" style="font-size:14px">Best fit</div><div class="bpwin">${best.map(x=>x.b.n).join(' or ')}</div><p style="margin:6px 0 10px;font-size:15px">${best[0].b.why}</p>`+
+      sc.map(x=>`<div class="bpbar${x.v===max?' best':''}"><b>${x.b.n}</b><i><s style="width:${Math.max(0,x.v)/top*100}%"></s></i><span>${Math.max(0,x.v)}</span></div>${x.miss.length?`<div class="muted" style="font-size:13px;margin:-2px 0 6px 128px">cannot: ${x.miss.map(k=>NEED.find(n=>n[0]===k)[1]).join('; ')}</div>`:''}`).join('')}
+  $$('#bpNeeds button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;sel.has(k)?sel.delete(k):sel.add(k);b.setAttribute('aria-pressed',sel.has(k));run()});run();
+})();
+
+/* ===== 7.4 Gateway ===== */
+(function(){const g=$('#gwSvg');let net=true,edge=false,busy=false,nin=0,nout=0,nskip=0,buf=[],last={};
+  const D=[{id:'temp01',n:'TEMP-01',p:'Zigbee',y:55,v:23.1,j:.25,th:.5,k:'t',u:'°C',fr:v=>`cluster 0x0402 · 0x${Math.round(v*100).toString(16).toUpperCase().padStart(4,'0')}`},
+    {id:'meter01',n:'METER-01',p:'Modbus RTU (RS-485)',y:150,v:230.0,j:1.2,th:2,k:'v',u:'V',fr:v=>`01 03 02 ${Math.round(v*10).toString(16).toUpperCase().padStart(4,'0').replace(/(..)(..)/,'$1 $2')} ·CRC`},
+    {id:'soil01',n:'SOIL-01',p:'LoRa',y:245,v:42.0,j:.3,th:1,k:'m',u:'%',fr:v=>`payload 0x${Math.round(v*10).toString(16).toUpperCase().padStart(4,'0')}`}];
+  D.forEach(d=>{d.g=S('g',{class:'dev'},g);S('rect',{x:10,y:d.y-32,width:210,height:64,rx:5},d.g);T(d.g,22,d.y-10,d.n,{'font-size':16,class:'lb'});T(d.g,22,d.y+8,d.p,{'font-size':12,class:'dim'});
+    d.ft=T(d.g,22,d.y+25,'',{class:'mono',fill:'#F0C04A'});S('line',{x1:220,y1:d.y,x2:360,y2:150,stroke:'#34424D','stroke-width':2,'stroke-dasharray':'5 5'},g)});
+  S('rect',{x:360,y:95,width:170,height:110,rx:6,fill:'#1B3A66',stroke:'#5AA8FF','stroke-width':2},g);T(g,445,122,'GW-01',{'text-anchor':'middle','font-size':18,class:'lb'});
+  T(g,445,141,'Raspberry Pi gateway',{'text-anchor':'middle','font-size':12,class:'dim'});const gs=T(g,445,190,'idle',{'text-anchor':'middle','font-size':13,fill:'#7FE3FF'});
+  const up=S('line',{x1:530,y1:150,x2:700,y2:150,stroke:'#5AA8FF','stroke-width':3},g);const upx=T(g,615,140,'',{'text-anchor':'middle','font-size':22,fill:'#FF8A84'});
+  IC.cloud(g,790,150);T(g,790,205,'Cloud · MQTT broker',{'text-anchor':'middle','font-size':14,class:'lb'});const ct=T(g,790,228,'',{'text-anchor':'middle',class:'mono',fill:'#7FE3A0'});
+  const dot=S('circle',{r:8,fill:'#F0C04A',opacity:0},g);
+  const log=(c,s)=>{const l=$('#gwLog');l.insertAdjacentHTML('afterbegin',`<li class="${c}">${esc(s)}</li>`);while(l.children.length>40)l.lastChild.remove()};
+  const tiles=()=>{$('#gwTiles').innerHTML=[['Frames in',nin],['MQTT messages sent',nout],['Skipped by edge filter',nskip],['Waiting in buffer',buf.length]].map(t=>`<div><div class="k">${t[0]}</div><div class="v${t[0].startsWith('Wait')&&t[1]?' w':''}">${t[1]}</div></div>`).join('')};
+  async function mv(x1,y1,x2,y2,ms){dot.setAttribute('opacity',1);await tween(ms,k=>{dot.setAttribute('cx',x1+(x2-x1)*k);dot.setAttribute('cy',y1+(y2-y1)*k)});dot.setAttribute('opacity',0)}
+  async function round(fast){for(const d of D){d.v=+(d.v+(Math.random()-.5)*2*d.j).toFixed(1);const fr=d.fr(d.v);
+      D.forEach(x=>x.g.classList.toggle('on',x===d));d.ft.textContent=fr;nin++;
+      if(!fast){gs.textContent='receiving…';await mv(220,d.y,360,150,500)}
+      log('i',`IN   ${d.p.split(' ')[0].padEnd(7)} ${d.n}  ${fr}`);
+      const msg=`site1/${d.id} {"${d.k}":${d.v}}`;
+      if(edge&&last[d.id]!=null&&Math.abs(d.v-last[d.id])<d.th){nskip++;log('',`SKIP ${d.n}: ${d.v} ${d.u} is within ±${d.th} of the last value sent`);if(!fast)gs.textContent='filtered';tiles();continue}
+      last[d.id]=d.v;if(!fast)gs.textContent='→ '+msg.split(' ')[1];
+      if(net){if(!fast)await mv(530,150,700,150,500);nout++;ct.textContent=msg;log('k',`OUT  MQTT ${msg}`)}
+      else{buf.push(msg);log('a',`BUFFER (internet down) ${msg}`)}
+      tiles()}
+    D.forEach(x=>x.g.classList.remove('on'));gs.textContent=net?'idle':'offline · buffering'}
+  $('#gwGo').onclick=async()=>{if(busy)return;busy=true;await round(false);busy=false};
+  $('#gwNet').onclick=()=>{if(busy)return;net=!net;const b=$('#gwNet');b.setAttribute('aria-pressed',net);b.textContent='Internet: '+(net?'UP':'DOWN');b.classList.toggle('red',!net);
+    up.setAttribute('stroke',net?'#5AA8FF':'#C22E29');up.setAttribute('stroke-dasharray',net?'':'6 6');upx.textContent=net?'':'✕';gs.textContent=net?'idle':'offline · buffering';
+    if(net&&buf.length){log('k',`RECONNECTED: sending ${buf.length} buffered message(s), nothing was lost`);nout+=buf.length;ct.textContent=buf[buf.length-1];buf=[]}tiles()};
+  $('#gwEdge').onclick=()=>{edge=!edge;const b=$('#gwEdge');b.setAttribute('aria-pressed',edge);b.textContent='Edge filter: '+(edge?'ON':'OFF');
+    log('',edge?'EDGE FILTER ON: send a reading only if it really changed':'EDGE FILTER OFF: send every reading')};
+  $('#gwGo').insertAdjacentHTML('afterend','<button class="hbtn" id="gwFast">Run 20 rounds fast</button>');
+  $('#gwFast').onclick=async()=>{if(busy)return;busy=true;for(let i=0;i<20;i++)await round(true);gs.textContent=net?'idle':'offline · buffering';busy=false};
+  tiles();log('','Gateway ready. Press Collect one round.');
+})();
+
+/* ===== 7.4 D2D vs device-to-cloud ===== */
+(function(){const g=$('#ddSvg');let path='d2d',net=true,busy=false;
+  IC.pir(g,70,130);T(g,70,175,'Motion sensor',{'text-anchor':'middle','font-size':14,class:'lb'});
+  const lamp=IC.lamp(g,570,125);T(g,570,175,'Corridor light',{'text-anchor':'middle','font-size':14,class:'lb'});
+  const cg=S('g',{},g);IC.cloud(cg,320,52);T(cg,320,98,'Cloud',{'text-anchor':'middle','font-size':13,class:'dim'});
+  const pd=S('path',{d:'M95,135 H545',stroke:'var(--sel)','stroke-width':3,fill:'none'},g);
+  const pc=S('path',{d:'M85,115 L285,62 M355,62 L550,105',stroke:'var(--sel)','stroke-width':3,fill:'none'},g);
+  const x=T(g,320,62,'',{'text-anchor':'middle','font-size':40,fill:'var(--alarm)'});
+  const dot=S('circle',{r:8,fill:'var(--warn)',opacity:0},g);
+  const draw=()=>{pd.setAttribute('opacity',path==='d2d'?1:.15);pc.setAttribute('opacity',path==='d2c'?1:.15);pc.setAttribute('stroke-dasharray',net?'':'6 6');x.textContent=net?'':'✕';cg.setAttribute('opacity',net?1:.45)};
+  const info=(res,cls)=>{$('#ddInfo').innerHTML=(res?`<div class="big ${cls}">${res}</div>`:'')+(path==='d2d'
+      ?'<h3 style="margin:8px 0 4px">Device-to-device</h3><ul style="margin:0;padding-left:20px;font-size:15px"><li>Direct link: Bluetooth, Zigbee or ESP-NOW</li><li>Very fast (a few milliseconds)</li><li>Works with no internet</li><li>But: no history, and you cannot check it from far away</li></ul>'
+      :'<h3 style="margin:8px 0 4px">Device-to-cloud</h3><ul style="margin:0;padding-left:20px;font-size:15px"><li>Sensor → gateway → internet → cloud → light</li><li>Slower (hundreds of milliseconds)</li><li>Stores history; you can monitor and control from anywhere</li><li>But: no internet means no action</li></ul>')};
+  async function mv(pts,ms){dot.setAttribute('opacity',1);for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];await tween(ms/(pts.length-1),k=>{dot.setAttribute('cx',a[0]+(b[0]-a[0])*k);dot.setAttribute('cy',a[1]+(b[1]-a[1])*k)})}dot.setAttribute('opacity',0)}
+  $$('#ddPath button').forEach(b=>b.onclick=()=>{if(busy)return;path=b.dataset.p;press($$('#ddPath button'),b);draw();info()});
+  $('#ddNet').onclick=()=>{if(busy)return;net=!net;const b=$('#ddNet');b.setAttribute('aria-pressed',net);b.textContent='Internet: '+(net?'UP':'DOWN');draw();info()};
+  $('#ddWalk').onclick=async()=>{if(busy)return;busy=true;lamp.setAttribute('fill','#5B6771');
+    if(path==='d2d'){await mv([[95,135],[545,135]],600);lamp.setAttribute('fill','#F0C04A');info('Light ON after about 0.02 s','good')}
+    else if(net){await mv([[85,115],[285,62],[355,62],[550,105]],1800);lamp.setAttribute('fill','#F0C04A');info('Light ON after about 0.3 s','good')}
+    else{await mv([[85,115],[285,62]],900);info('No internet: the light stays OFF','bad')}
+    setTimeout(()=>{lamp.setAttribute('fill','#5B6771')},2500);busy=false};
+  draw();info();
+})();
+
+/* ===== 7.5 Wireless ===== */
+const WL=[{k:'wifi',n:'Wi-Fi',r:50,sp:100000,bat:'Days',batv:.15,c:'#1B5AA6'},{k:'ble',n:'Bluetooth',r:10,sp:1000,bat:'Months',batv:.5,c:'#6C4AB6'},
+  {k:'zigbee',n:'Zigbee',r:100,sp:250,bat:'1–2 years',batv:.7,c:'#2E7A39',mesh:1000},{k:'lora',n:'LoRa',r:10000,sp:5,bat:'5–10 years',batv:.95,c:'#B87F00'},
+  {k:'cell',n:'4G / 5G',r:1e9,sp:50000,bat:'Days (NB-IoT: years)',batv:.2,c:'#C22E29'}];
+cmpTable($('#wlTab'),WL.map(w=>[w.n,'']),[
+  ['Range','About 50 m indoors (one building)','About 10 m (up to 100 m with BLE 5)','10–100 m per hop; the mesh reaches further','2–5 km in town, 10–15 km in open land','Anywhere with phone coverage'],
+  ['Speed','Very high: tens to hundreds of Mbit/s','Medium: 1–2 Mbit/s','Low: 250 kbit/s','Very low: 0.3–50 kbit/s','High: tens of Mbit/s (4G), up to Gbit/s (5G)'],
+  ['Power use','High','Low','Very low','Very low (years on a battery)','High (NB-IoT: low)'],
+  ['Network shape','Star around a router','Point-to-point, or star with a phone in the middle','Mesh: devices repeat messages for each other','Star of stars through LoRaWAN gateways','Star around the telco tower'],
+  ['Running cost','Free (your own router)','Free','Free (needs a hub)','Free with your own gateway, or a small network fee','Monthly SIM / data plan'],
+  ['Typical use','CCTV, smart home, dashboards','Smart watch, earphones, health monitors','Smart lighting, building automation','Smart farming, water meters, environment','Vehicle tracking, remote sites, smart city']]);
+(function(){const g=$('#rgSvg'),cx=170,cy=165,R=d=>35+38.33*Math.log10(d/10);
+  S('rect',{x:0,y:0,width:560,height:330,fill:'var(--panel2)'},g);
+  const cov=S('circle',{cx,cy,r:0,fill:'var(--sel)',opacity:.22},g),mesh=S('circle',{cx,cy,r:0,fill:'none',stroke:'var(--sel)','stroke-width':2,'stroke-dasharray':'6 6'},g);
+  [[10,'10 m'],[100,'100 m'],[1000,'1 km'],[10000,'10 km']].forEach(r=>{S('circle',{cx,cy,r:R(r[0]),fill:'none',stroke:'var(--pipe)','stroke-width':1.2},g);T(g,cx+4,cy-R(r[0])-3,r[1],{'font-size':12,class:'dim'})});
+  S('circle',{cx,cy,r:6,fill:'var(--ink)'},g);
+  const LM=[[15,'House',-150],[150,'School field',-120],[1500,'Taman',-60],[8000,'Plantation',20]];
+  LM.forEach(l=>{const a=l[2]*Math.PI/180,r=R(l[0]);S('circle',{cx:cx+r*Math.cos(a),cy:cy+r*Math.sin(a),r:5,fill:'var(--warn)'},g)});
+  const lt=LM.map((l,i)=>T(g,350,60+i*34,'',{'font-size':15}));T(g,350,32,'Reaches?',{'font-size':15,class:'lb'});
+  const note=T(g,350,240,'',{'font-size':13,class:'dim'});
+  function pick(w){press($$('#rgPick .chip'),$$('#rgPick .chip')[WL.indexOf(w)]);
+    const r=w.r>1e6?175:R(w.r);tween(500,k=>cov.setAttribute('r',r*k));cov.setAttribute('fill',w.c);
+    mesh.setAttribute('r',w.mesh?R(w.mesh):0);mesh.setAttribute('stroke',w.c);note.textContent=w.mesh?'Dashed: a Zigbee mesh, hop by hop':(w.k==='cell'?'Phone coverage: no ring needed':'');
+    LM.forEach((l,i)=>{const ok=w.r>=l[0]||(w.mesh&&w.mesh>=l[0]);lt[i].textContent=(ok?'✔ ':'✘ ')+l[1]+' ('+(l[0]>=1000?l[0]/1000+' km':l[0]+' m')+')';lt[i].style.fill=ok?'var(--ok)':'var(--alarm)'});
+    const sv=Math.log10(w.sp)/Math.log10(1e6),rv=w.r>1e6?1:Math.log10(w.r)/Math.log10(2e4);
+    $('#rgInfo').innerHTML=`<h3>${w.n}</h3><div class="meter"><span>Range</span><i><s style="width:${rv*100}%;background:${w.c}"></s></i><small>${w.r>1e6?'Wherever there is phone signal':w.k==='lora'?'Up to 10 km and more in open land':'About '+w.r+' m'}</small></div>`+
+      `<div class="meter"><span>Speed</span><i><s style="width:${sv*100}%;background:${w.c}"></s></i><small>${w.sp>=1000?w.sp/1000+' Mbit/s':w.sp+' kbit/s'} (typical)</small></div>`+
+      `<div class="meter"><span>Battery life</span><i><s style="width:${w.batv*100}%;background:${w.c}"></s></i><small>${w.bat} on small batteries</small></div>`}
+  $('#rgPick').innerHTML=WL.map(w=>`<button class="chip" aria-pressed="false">${w.n}</button>`).join('');
+  $$('#rgPick .chip').forEach((b,i)=>b.onclick=()=>pick(WL[i]));pick(WL[0]);
+})();
+(function(){const SC=[['A smart watch sends your heart rate to the phone in your pocket.',['ble'],'Bluetooth (BLE): very short distance, a tiny battery, and the phone acts as the gateway.'],
+  ['Thirty smart bulbs and switches around a double-storey house.',['zigbee','wifi'],'Zigbee is made for this: very low power, and a mesh in which every bulb passes messages on. Wi-Fi bulbs also work, but thirty of them crowd the home router.'],
+  ['Soil-moisture sensors spread over a 10 km² oil palm estate, on batteries.',['lora'],'LoRa: kilometres of range and years on a battery. Each reading is tiny, so the low speed does not matter.'],
+  ['A CCTV camera streaming live video to the guardhouse.',['wifi','cell'],'Video needs high speed: Wi-Fi inside the compound, or 4G/5G where there is no Wi-Fi.'],
+  ['GPS trackers on buses that move around the whole city.',['cell'],'4G/5G: the buses keep leaving any local network, but the phone network covers the whole route.'],
+  ['A water meter in a basement that must last 10 years on one battery.',['lora','cell'],'LoRa, or NB-IoT (the low-power form of 4G). Both are made for small readings and very long battery life.']];
+  $('#wlScn').innerHTML=SC.map((s,i)=>`<div class="scn" data-i="${i}"><p>${s[0]}</p><div class="row">${WL.map(w=>`<button class="chip" data-k="${w.k}">${w.n}</button>`).join('')}</div><div class="exp" hidden></div></div>`).join('');
+  $$('#wlScn .scn').forEach(d=>{const s=SC[+d.dataset.i];d.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{if(d.dataset.done)return;d.dataset.done=1;const ok=s[1].includes(c.dataset.k);
+    c.classList.add(ok?'right':'wrong');s[1].forEach(k=>d.querySelector(`.chip[data-k="${k}"]`).classList.add('right'));const e=d.querySelector('.exp');e.hidden=false;e.innerHTML=(ok?'✔ ':'✘ ')+s[2]})})})();
+
+/* ===== 7.6 MQTT ===== */
+(function(){const g=$('#mqSvg');let busy=false;
+  const match=(f,t)=>{const a=f.split('/'),b=t.split('/');for(let i=0;i<a.length;i++){if(a[i]==='#')return true;if(i>=b.length)return false;if(a[i]!=='+'&&a[i]!==b[i])return false}return a.length===b.length};
+  const box=(x,y,w,h,t1,t2)=>{const n=S('g',{class:'nd'},g);S('rect',{x,y,width:w,height:h,rx:5},n);T(n,x+10,y+22,t1,{'font-size':15,class:'lb'});T(n,x+10,y+40,t2,{class:'mono',fill:'#8A99A6'});n.res=T(n,x+10,y+h-8,'',{'font-size':12,fill:'#7FE3A0'});return n};
+  const P=[{n:box(15,40,215,70,'Tank sensor','pub farm/tank1/level'),x:230,y:75},{n:box(15,200,215,70,'Weather station','pub farm/weather/temp'),x:230,y:235}];
+  const BR={x1:370,x2:530,y:160};const b=S('g',{class:'nd'},g);S('rect',{x:370,y:110,width:160,height:100,rx:6,fill:'#1B3A66',stroke:'#5AA8FF','stroke-width':2},b);
+  T(b,450,148,'BROKER',{'text-anchor':'middle','font-size':18,class:'lb'});const bt=T(b,450,172,'',{'text-anchor':'middle',class:'mono',fill:'#F0C04A'});
+  const SB=[{n:box(665,15,225,74,'Phone app','sub farm/tank1/#'),f:'farm/tank1/#',x:665,y:52},{n:box(665,123,225,74,'Database','sub farm/#'),f:'farm/#',x:665,y:160},{n:box(665,231,225,74,'Pump controller','sub farm/tank1/pump'),f:'farm/tank1/pump',x:665,y:268}];
+  [...P.map(p=>[p.x,p.y,370,160]),...SB.map(s=>[530,160,s.x,s.y])].forEach(l=>S('line',{x1:l[0],y1:l[1],x2:l[2],y2:l[3],stroke:'#34424D','stroke-width':2},g).parentNode.insertBefore(g.lastChild,g.firstChild));
+  const dots=[0,1,2,3].map(()=>S('circle',{r:8,fill:'#F0C04A',opacity:0},g));
+  const mv=(d,x1,y1,x2,y2,ms)=>{d.setAttribute('opacity',1);return tween(ms,k=>{d.setAttribute('cx',x1+(x2-x1)*k);d.setAttribute('cy',y1+(y2-y1)*k)}).then(()=>d.setAttribute('opacity',0))};
+  const say=h=>$('#mqSay').innerHTML=h;
+  async function pub(src,topic,val){if(busy)return;busy=true;SB.forEach(s=>{s.n.classList.remove('got','no');s.n.res.textContent=''});P.forEach(p=>p.n.classList.remove('pub'));
+    src.n.classList.add('pub');say(`Publishing <b>${val}</b> to topic <b>${topic}</b>…`);bt.textContent='';
+    await mv(dots[0],src.x,src.y,BR.x1,BR.y,700);bt.textContent=topic;
+    const hit=SB.filter(s=>match(s.f,topic));say(`The broker checks every subscription against <b>${topic}</b>. Matches: ${hit.map(s=>s.n.querySelector('text').textContent).join(', ')||'none'}.`);
+    await sleep(700);await Promise.all(hit.map((s,i)=>mv(dots[i+1],BR.x2,BR.y,s.x,s.y,700)));
+    SB.forEach(s=>{const ok=hit.includes(s);s.n.classList.add(ok?'got':'no');s.n.res.textContent=ok?('✓ got '+val+(s===src?' (its own message)':'')):'— not subscribed to this'});
+    say(`Delivered to ${hit.length} subscriber${hit.length===1?'':'s'}. ${topic.endsWith('pump')?'The pump controller switches the pump ON. The phone also gets it back, because farm/tank1/# covers every topic under farm/tank1.':'The publisher never needed to know who was listening.'}`);busy=false}
+  $('#mqCtl').innerHTML='<button class="hbtn go" data-m="0">Tank sensor: publish level 48 %</button><button class="hbtn go" data-m="1">Weather: publish 31.5 °C</button><button class="hbtn go" data-m="2">Phone: publish pump ON</button>';
+  $$('#mqCtl button').forEach(x=>x.onclick=()=>{const m=+x.dataset.m;
+    if(m===0)pub(P[0],'farm/tank1/level','48');else if(m===1)pub(P[1],'farm/weather/temp','31.5');else pub(SB[0],'farm/tank1/pump','ON')});
+})();
+(function(){const CP=[['Blynk','A builder for phone apps and web dashboards: drag on gauges, buttons and charts.','Its own library over the internet (MQTT and HTTP also possible)','Quick phone dashboards with buttons, gauges and push notifications','Free plan for small projects; paid plans for more devices'],
+  ['ThingSpeak','A MathWorks service that stores sensor data in "channels" and draws charts; you can analyse it with MATLAB.','HTTP (REST) and MQTT','Logging and charting readings, student projects','Free account: one update every 15 s per channel; paid licences for more'],
+  ['Arduino IoT Cloud','Arduino\'s own cloud: write the code in the browser, then build a dashboard and use the phone app.','Its own library (MQTT underneath)','Arduino boards, ESP32 and ESP8266 projects','Free plan with limits; paid plans for more'],
+  ['AWS IoT Core','Amazon\'s industrial-scale MQTT broker, with a certificate for every device and rules that pass data to databases, analytics and AI.','MQTT, HTTPS','Large and commercial systems with thousands of devices','Pay per message and per connection'],
+  ['Azure IoT Hub','Microsoft\'s secure two-way link for millions of devices, connected to Azure analytics and dashboards.','MQTT, AMQP, HTTPS','Large industrial and commercial systems','Pay per number of messages per day'],
+  ['Node-RED (on site)','Free, open-source flow editor. Run it on a Raspberry Pi with an MQTT broker (Mosquitto) for a "private cloud" inside the plant.','MQTT, HTTP, Modbus and many more','Factories where data must stay on site; gateways and edge computing','Free software; you pay only for the hardware']];
+  $('#cpPick').innerHTML=CP.map(c=>`<button class="chip" aria-pressed="false">${c[0]}</button>`).join('');
+  const pick=i=>{press($$('#cpPick .chip'),$$('#cpPick .chip')[i]);const c=CP[i];$('#cpInfo').innerHTML=`<h3>${c[0]}</h3><dl><dt>What it is</dt><dd>${c[1]}</dd><dt>Talks with</dt><dd>${c[2]}</dd><dt>Good for</dt><dd>${c[3]}</dd><dt>Cost</dt><dd>${c[4]}</dd></dl>`};
+  $$('#cpPick .chip').forEach((b,i)=>b.onclick=()=>pick(i));pick(0);
+})();
+
+/* ===== 7.7 Phone dashboard ===== */
+(function(){let L=50,pump=false,auto=false,use=1.5,th=20,hist=Array(60).fill(50),alerted=false,on=false;
+  const gg=$('#uiGauge'),gc=$('#uiChart');
+  S('path',{d:'M30,125 A100,100 0 0 1 230,125',fill:'none',stroke:'#2A3843','stroke-width':22},gg);
+  const arc=S('path',{fill:'none','stroke-width':22},gg);const gv=T(gg,130,112,'',{'text-anchor':'middle','font-size':40,'font-weight':700,fill:'#7FE3FF',style:'font-family:var(--cond)'});
+  T(gg,130,140,'water level',{'text-anchor':'middle','font-size':13,fill:'#8A99A6'});const thm=S('line',{stroke:'#FF8A84','stroke-width':3},gg);
+  S('rect',{x:0,y:0,width:260,height:90,fill:'#000',rx:4},gc);T(gc,6,14,'last 60 min',{'font-size':11,fill:'#8A99A6'});
+  const thl=S('line',{x1:0,x2:260,stroke:'#FF8A84','stroke-dasharray':'4 4'},gc);const cl=S('polyline',{fill:'none',stroke:'#7FE3FF','stroke-width':2},gc);
+  const ang=v=>Math.PI*(1-v/100),pt=v=>[130+100*Math.cos(ang(v)),125-100*Math.sin(ang(v))];
+  function draw(){const p=pt(Math.max(.5,L)),col=L<th?'#E5484D':L<th+10?'#F0C04A':'#3FB950';
+    arc.setAttribute('d',`M30,125 A100,100 0 0 1 ${p[0].toFixed(1)},${p[1].toFixed(1)}`);arc.setAttribute('stroke',col);gv.textContent=Math.round(L)+' %';
+    const a=pt(th),b=[130+78*Math.cos(ang(th)),125-78*Math.sin(ang(th))];thm.setAttribute('x1',a[0]);thm.setAttribute('y1',a[1]);thm.setAttribute('x2',b[0]);thm.setAttribute('y2',b[1]);
+    thl.setAttribute('y1',85-th*.75);thl.setAttribute('y2',85-th*.75);cl.setAttribute('points',hist.map((v,i)=>`${(i*260/59).toFixed(1)},${(85-v*.75).toFixed(1)}`).join(' '));
+    const pb=$('#uiPump');pb.classList.toggle('on',pump);pb.setAttribute('aria-pressed',pump);
+    $('#uiLcd').textContent=`LVL ${String(Math.round(L)).padStart(3)}%  PUMP ${pump?'ON ':'OFF'}`;
+    $('#uiSay').innerHTML=`Level <b>${L.toFixed(1)} %</b>, falling by ${use} %/min${pump?' and rising by 6 %/min from the pump':''}. `+(L<th?'<b style="color:var(--alarm)">Below the alarm level.</b> ':'')+(auto?'Auto pump is ON: the cloud rule starts the pump below the alarm level and stops it at 90 %.':'Pump control is manual, from the phone.')}
+  function tick(){if(!on||document.hidden)return;
+    if(auto){if(L<th)pump=true;if(L>=90)pump=false}
+    L=clamp(L-use+(pump?6:0),0,100);if(L>=99&&pump){pump=false;note('Tank full: pump stopped automatically',true)}
+    hist.push(L);hist.shift();
+    if(L<th&&!alerted){alerted=true;note(`⚠ Tangki Air 1: level low (${Math.round(L)} %). Tap to dismiss.`)}if(L>=th+5)alerted=false;draw()}
+  function note(s,info){const n=$('#uiNote');n.textContent=s;n.style.background=info?'#2F6FB5':'';n.hidden=false;n.style.animation='none';void n.offsetWidth;n.style.animation='';clearTimeout(n._t);n._t=setTimeout(()=>n.hidden=true,6000)}
+  $('#uiNote').onclick=()=>$('#uiNote').hidden=true;
+  $('#uiPump').onclick=()=>{pump=!pump;if(auto){auto=false;$('#uiAuto').setAttribute('aria-pressed',false);$('#uiAuto').textContent='Auto pump: OFF'}draw()};
+  $('#uiAuto').onclick=()=>{auto=!auto;const b=$('#uiAuto');b.setAttribute('aria-pressed',auto);b.textContent='Auto pump: '+(auto?'ON':'OFF');draw()};
+  $('#uiUse').oninput=e=>{use=+e.target.value;$('#uiUseV').textContent=use+' %/min';draw()};
+  $('#uiTh').oninput=e=>{th=+e.target.value;$('#uiThV').textContent=th+' %';$('#uiThV2').textContent=th+' %';draw()};
+  new IntersectionObserver(e=>{on=e[0].isIntersecting}).observe($('.ui'));setInterval(tick,1000);draw();
+})();
+
+/* ===== 7.8 Design challenge ===== */
+(function(){const SL=['Sensor','Device','Link and gateway','Cloud and user interface'];
+  const PJ=[{n:'Smart plantation',b:'Check soil moisture at 40 spots across a 10 km² oil palm estate in Pahang. There is no mains power in the field, only small solar panels and batteries. The manager wants a chart on the office PC every morning.',
+     s:[[['Capacitive soil-moisture sensor',1,'It measures exactly what the estate needs.'],['PIR motion sensor',0,'Motion has nothing to do with dry soil.'],['MQ-2 gas sensor',0,'Gas is not the problem here.']],
+        [['Raspberry Pi 4',0,'It needs about 3 A from the mains; a small solar panel cannot keep 40 of them running.'],['ESP32 with a LoRa module',1,'Low power with deep sleep, and LoRa reaches kilometres.'],['Arduino Uno on its own',0,'It has no radio, so the data would never leave the field.']],
+        [['Wi-Fi to an office router',0,'Wi-Fi reaches about 50 m, not 5 km.'],['Bluetooth to a phone',0,'Bluetooth reaches about 10 m.'],['LoRa to a LoRaWAN gateway at the office',1,'Long range, very low power, tiny readings: a perfect fit.']],
+        [['ThingSpeak web chart',1,'Stores the readings and draws the daily chart for the office PC.'],['Local LCD on each sensor',0,'The manager would have to walk to 40 spots.'],['Node-RED dashboard on the office gateway',1,'Also good: a private dashboard on the office network.']]]},
+    {n:'Smart home lights',b:'Turn 30 lights on when someone walks into a room and off when it is empty, and let the owner switch them from a phone. There is mains power everywhere.',
+     s:[[['Ultrasonic level sensor',0,'It measures distance to a surface, not people moving.'],['PIR motion sensor',1,'Made for detecting people moving.'],['Soil-moisture sensor',0,'Nothing to do with lights.']],
+        [['Zigbee smart bulbs and switches',1,'Ready-made, low power, and they form a mesh.'],['Raspberry Pi in every room',0,'Far too big and costly for switching one light.'],['ESP32 relay board per room',1,'Also works: a cheap Wi-Fi switch for each room.']],
+        [['Zigbee to a Zigbee hub',1,'The hub joins the mesh to the home router.'],['Wi-Fi to the home router',1,'Fine for a few devices; 30 may crowd a small router.'],['LoRa to a LoRaWAN gateway',0,'Far more range than a house needs, and too slow for a quick light switch.']],
+        [['Phone app such as Blynk',1,'Live control and notifications from anywhere.'],['Weekly e-mail report',0,'The owner wants to switch lights now, not read a report.'],['Local LCD only',0,'No control from the phone.']]]},
+    {n:'Factory motors',b:'Watch the current and temperature of 12 motors in a factory and warn the maintenance team before a motor overheats. The factory has Ethernet and Wi-Fi, and the data must stay secure.',
+     s:[[['Current and temperature sensors on each motor',1,'Overheating shows up as rising current and temperature.'],['PIR motion sensor',0,'It sees people, not motor health.'],['Soil-moisture sensor',0,'Wrong quantity.']],
+        [['ESP32 on each motor',1,'Reads both sensors and sends over Wi-Fi.'],['Modbus energy meter on each motor (RS-485)',1,'Also good: an industrial meter already measures current.'],['Smart watch',0,'Not a machine-monitoring device.']],
+        [['Bluetooth to a phone',0,'Too short, and the data would stop when the phone leaves.'],['Wi-Fi or RS-485 to an industrial IoT gateway',1,'The gateway collects all 12 motors and sends secure MQTT.'],['LoRa',0,'It works, but the factory already has faster networks on site.']],
+        [['Node-RED on a site server, with alerts to the team',1,'Data stays inside the factory, and alerts go out.'],['AWS IoT Core with alert rules',1,'Also good: secure, with a certificate per device.'],['Local LCD on each motor only',0,'The team is not standing next to every motor.']]]},
+    {n:'Flood warning',b:'Measure the water level of a river 8 km from the nearest village and send an SMS to the village head when it rises fast. There is 4G signal at the bridge and a small solar panel.',
+     s:[[['DHT22 temperature sensor',0,'Temperature does not show a flood.'],['Ultrasonic level sensor above the water',1,'Measures the distance down to the river surface without touching the water.'],['PIR motion sensor',0,'Wrong quantity.']],
+        [['Arduino Uno with no radio',0,'The reading could never leave the bridge.'],['Raspberry Pi 4',0,'Works, but needs far more solar power than an ESP32.'],['ESP32 with a 4G modem',1,'Low power, and the modem uses the 4G signal at the bridge.']],
+        [['4G to the telco network',1,'There is signal at the bridge, so the data goes straight to the internet.'],['LoRa to a gateway in the village',1,'Also good: 8 km in open land is within LoRa range.'],['Wi-Fi',0,'There is no Wi-Fi router 8 km out.']],
+        [['Cloud rule that sends an SMS alert',1,'The village head is warned the moment the level rises fast.'],['Local LCD at the bridge',0,'Nobody is at the bridge to read it.'],['Web chart with no alert',0,'Someone would have to stare at the chart all night.']]]},
+    {n:'Heart-rate wearable',b:'Monitor the heart rate of elderly patients living at home, and alert the family when it is abnormal.',
+     s:[[['Pulse (heart-rate) sensor',1,'Measures the heartbeat directly.'],['MQ-2 gas sensor',0,'Wrong quantity.'],['Ultrasonic sensor',0,'Wrong quantity.']],
+        [['Raspberry Pi 4',0,'Far too big and power-hungry to wear.'],['BLE wristband or smart watch',1,'Small, light, and lasts days or weeks on a charge.'],['Arduino Uno',0,'Too big to wear, and no radio.']],
+        [['LoRa to a LoRaWAN gateway',0,'Not needed: the patient\'s phone is right there.'],['Zigbee to a hub',0,'Zigbee is for buildings and lighting, not wearables.'],['Bluetooth to the patient\'s phone (the phone is the gateway)',1,'The usual design: the phone forwards the data over 4G or Wi-Fi.']],
+        [['Phone app with push alerts to the family',1,'The family is told at once, wherever they are.'],['Weekly printed report',0,'Far too slow for an emergency.'],['Local LCD on the wristband only',0,'The family would never see it.']]]}];
+  let cur=0,ch=[];
+  $('#dzPick').innerHTML=PJ.map(p=>`<button class="chip" aria-pressed="false">${p.n}</button>`).join('');
+  function load(i){cur=i;ch=[-1,-1,-1,-1];press($$('#dzPick .chip'),$$('#dzPick .chip')[i]);const p=PJ[i];
+    $('#dzBrief').innerHTML=`<b style="font-family:var(--cond);font-size:20px">${p.n}</b><p style="margin:4px 0 0">${p.b}</p>`;
+    $('#dzSlots').innerHTML=p.s.map((o,k)=>`<div class="dzs" data-k="${k}"><h4>${k+1} · ${SL[k]}</h4><div class="chips">${o.map((x,j)=>`<button class="chip" aria-pressed="false" data-j="${j}">${x[0]}</button>`).join('')}</div><div class="why"></div></div>`).join('');
+    $$('#dzSlots .dzs').forEach(d=>{const k=+d.dataset.k;d.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ch[k]=+c.dataset.j;d.className='dzs';d.querySelector('.why').textContent='';
+      d.querySelectorAll('.chip').forEach(x=>x.classList.remove('right','wrong'));press([...d.querySelectorAll('.chip')],c)})});
+    $('#dzSay').innerHTML='Choose one part for each block.'}
+  $('#dzCheck').onclick=()=>{const p=PJ[cur];if(ch.includes(-1)){$('#dzSay').innerHTML='Choose a part for <b>every</b> block first.';return}let ok=0;
+    $$('#dzSlots .dzs').forEach(d=>{const k=+d.dataset.k,o=p.s[k][ch[k]];d.className='dzs '+(o[1]?'right':'wrong');if(o[1])ok++;
+      const c=d.querySelector(`.chip[data-j="${ch[k]}"]`);c.classList.add(o[1]?'right':'wrong');d.querySelector('.why').innerHTML=(o[1]?'✔ ':'✘ ')+o[2]});
+    $('#dzSay').innerHTML=ok===4?`<b style="color:var(--ok)">4 of 4: a working design!</b> Try another project.`:`<b>${ok} of 4</b> blocks fit. Read the notes in red, change those choices and check again.`};
+  $('#dzShow').onclick=()=>{const p=PJ[cur];$$('#dzSlots .dzs').forEach(d=>{const k=+d.dataset.k,j=p.s[k].findIndex(o=>o[1]);ch[k]=j;press([...d.querySelectorAll('.chip')],d.querySelector(`.chip[data-j="${j}"]`))});$('#dzCheck').onclick()};
+  $$('#dzPick .chip').forEach((b,i)=>b.onclick=()=>load(i));load(0);
+})();
+
+/* ===== Jargon buster ===== */
+const JG=[['Architecture','The floor plan of a house','The plan of which parts a system has and how they connect.'],
+  ['Sensor','Your eyes and skin','A part that turns a physical quantity (heat, distance, gas) into an electrical signal.'],
+  ['Actuator','Your hands','A part that turns an electrical signal into action: a relay, motor, pump or valve.'],
+  ['Microcontroller','A calculator','A small chip that runs one program, starts at once and uses little power: ESP32, ESP8266, Arduino.'],
+  ['Single-board computer','A laptop on one card','A full computer that runs Linux, such as the Raspberry Pi.'],
+  ['ADC','A ruler for voltage','Analog-to-digital converter: turns a voltage into a number (0–4095 on the ESP32).'],
+  ['GPIO','The board\'s fingers','General-purpose input/output pins that read sensors and drive outputs.'],
+  ['Relay','A light switch pressed by a magnet','Lets a tiny 3.3 V signal switch a big load such as a 12 V pump.'],
+  ['Gateway','An interpreter','Joins local devices to the internet and converts their protocols.'],
+  ['Edge computing','Sorting your post before sending it','Processing data near the devices (at the gateway) instead of in the cloud.'],
+  ['Mesh','A line of friends passing a message','A network where devices repeat messages for each other, as in Zigbee.'],
+  ['LoRaWAN','A loud, slow drum','A long-range, low-power network: kilometres on a small battery.'],
+  ['BLE','Whispering','Bluetooth Low Energy: short range, very low power, used by wearables.'],
+  ['NB-IoT','A phone line for sensors','A low-power form of 4G for small readings and long battery life.'],
+  ['MQTT','A Telegram channel','A light publish/subscribe messaging protocol for IoT.'],
+  ['Broker','The Telegram server','The MQTT server that passes each message to its subscribers.'],
+  ['Topic','The channel name','The label a message is published to, e.g. farm/tank1/level.'],
+  ['Cloud platform','A rented office with filing cabinets','A ready-made online service that stores, analyses and shows IoT data.'],
+  ['Dashboard','The car\'s instrument panel','The screen of gauges, charts and buttons where users see and control the system.'],
+  ['Latency','The delay before a reply','The time a message takes to get from one end to the other.']];
+$('#jargon').innerHTML=JG.map(c=>`<button class="flip" aria-pressed="false"><div class="in"><div class="f"><b>${c[0]}</b><span>Tap to see</span></div><div class="b"><b style="font-size:18px;font-family:var(--cond)">${c[1]}</b><span style="margin-top:4px">${c[2]}</span></div></div></button>`).join('');
+$$('#jargon .flip').forEach(f=>f.onclick=()=>{f.classList.toggle('on');f.setAttribute('aria-pressed',f.classList.contains('on'))});
+
+
+/* Class game: name wheel: names live only in this browser (localStorage), never in the page */
+(function(){
+  const cv=$('#wheelCv'),ctx=cv.getContext('2d'),btn=$('#spinBtn');
+  /* Game-show music made live with Web Audio: no audio files, no copyright */
+  const Snd=(()=>{let ac,master,mus,timer,on=false,step=0,next=0,noise;
+    const mf=m=>440*Math.pow(2,(m-69)/12),S=60/128/4;
+    const CH=[[48,60,64,67],[43,59,62,67],[45,60,64,69],[41,60,65,69]];
+    function init(){if(!ac){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;ac=new AC();master=ac.createGain();master.gain.value=.3;master.connect(ac.destination);
+        mus=ac.createGain();mus.gain.value=.8;mus.connect(master);noise=ac.createBuffer(1,ac.sampleRate*.5,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+      if(ac.state==='suspended')ac.resume();return true}
+    function tone(type,f,t,dur,v,dest){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(dest);o.start(t);o.stop(t+dur+.03)}
+    function kick(t,dest){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.28);o.connect(g);g.connect(dest);o.start(t);o.stop(t+.3)}
+    function hiss(t,dur,v,freq,type,dest){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;f.type=type;f.frequency.value=freq;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(dest);s.start(t);s.stop(t+dur+.02)}
+    function beat(i,t){const s=i%16,ch=CH[Math.floor(i/16)%4];
+      if(s%4===0)kick(t,mus);
+      if(s===4||s===12){hiss(t,.16,.5,1600,'bandpass',mus);tone('triangle',190,t,.08,.2,mus)}
+      hiss(t,.04,s%2?.12:.22,7000,'highpass',mus);
+      if(s%2===0)tone('square',mf(ch[0]+(s%4===2?12:0)),t,S*1.7,.07,mus);
+      tone('triangle',mf([ch[1],ch[2],ch[3],ch[2]+12][s%4]+12),t,S*.9,.11,mus);
+      if(s===0)[ch[1],ch[2],ch[3]].forEach(m=>tone('sawtooth',mf(m),t,S*14,.018,mus))}
+    function sched(){while(next<ac.currentTime+.12){beat(step,next);next+=S;step++}}
+    return {get on(){return on},
+      start(){if(on||!init())return;on=true;step=0;next=ac.currentTime+.06;timer=setInterval(sched,25)},
+      stop(){on=false;clearInterval(timer);if(mus){mus.gain.cancelScheduledValues(ac.currentTime);mus.gain.setValueAtTime(.8,ac.currentTime)}},
+      duck(d){if(!ac)return;mus.gain.cancelScheduledValues(ac.currentTime);mus.gain.setTargetAtTime(d?.15:.8,ac.currentTime,.15)},
+      ticks(dur){if(!init())return;const t0=ac.currentTime;let e=0;while(e<dur-.25){const p=e/dur;tone('square',1700,t0+e,.025,.16,master);hiss(t0+e,.02,.15,5000,'highpass',master);e+=.045+.42*p*p*p}},
+      fanfare(){if(!init())return;const t=ac.currentTime+.04;[60,64,67,72].forEach((m,i)=>tone('square',mf(m+12),t+i*.09,.16,.1,master));
+        [60,64,67,72,76].forEach(m=>{tone('triangle',mf(m),t+.4,1.4,.12,master);tone('sawtooth',mf(m),t+.4,1.1,.025,master)});kick(t+.4,master);hiss(t+.4,1.2,.25,6000,'highpass',master)}}})();
+  const mBtn=()=>{const b=$('#wMusic');b.setAttribute('aria-pressed',Snd.on);b.textContent=Snd.on?'♪ Music on':'♪ Music off'};
+  $('#wMusic').onclick=()=>{Snd.on?Snd.stop():Snd.start();mBtn()};
+  addEventListener('pagehide',()=>Snd.stop());
+  const COLS=['#1B5AA6','#2E7A39','#B87F00','#C22E29','#1F7A8C','#6C4AB6','#5B6771','#D35400'];
+  const DEF=[...Array(12)].map((_,i)=>'Student '+(i+1));
+  let names=store.get('class-names')||DEF, pool=store.get('ch7-pool')||names.slice(), picked=store.get('ch7-picked')||[];
+  pool=pool.filter(n=>names.includes(n));
+  let rot=0,spinning=false;
+  const save=()=>{store.set('class-names',names);store.set('ch7-pool',pool);store.set('ch7-picked',picked)};
+  function draw(){const n=pool.length,W=800,R=392,c=400;ctx.clearRect(0,0,W,W);
+    if(!n){ctx.fillStyle='#5B6771';ctx.beginPath();ctx.arc(c,c,R,0,2*Math.PI);ctx.fill();ctx.fillStyle='#fff';ctx.font='600 40px "Barlow Condensed", sans-serif';ctx.textAlign='center';ctx.fillText('Everyone has had a turn',c,c-120);return}
+    const seg=2*Math.PI/n;
+    for(let i=0;i<n;i++){const a0=-Math.PI/2+i*seg;ctx.beginPath();ctx.moveTo(c,c);ctx.arc(c,c,R,a0,a0+seg);ctx.closePath();
+      ctx.fillStyle=n===1?COLS[0]:COLS[i%(n%COLS.length===1?COLS.length-1:COLS.length)];ctx.fill();ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;ctx.stroke();
+      ctx.save();ctx.translate(c,c);ctx.rotate(a0+seg/2);ctx.fillStyle='#fff';ctx.textAlign='right';ctx.textBaseline='middle';
+      const fs=Math.max(18,Math.min(44,Math.floor(seg*R*0.55)));ctx.font=`600 ${fs}px "Barlow Condensed", "Arial Narrow", sans-serif`;
+      let t=pool[i];while(ctx.measureText(t).width>R*0.66&&t.length>3)t=t.slice(0,-2)+'…';ctx.fillText(t,R-22,0);ctx.restore()}}
+  function count(){$('#wCount').textContent=`${pool.length} of ${names.length} names on the wheel`;
+    $('#wPicked').innerHTML=picked.map(p=>`<li>${p.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</li>`).join('')||'<li class="muted" style="list-style:none;margin-left:-22px">Nobody yet</li>';
+    btn.disabled=spinning||!pool.length}
+  function show(name,lbl){const w=$('#winner');w.textContent=name;$('#winLbl').textContent=lbl;w.classList.remove('go');void w.offsetWidth;w.classList.add('go')}
+  btn.onclick=()=>{if(spinning||!pool.length)return;spinning=true;count();
+    const n=pool.length,seg=360/n,i=Math.floor(Math.random()*n);
+    const target=-(i+0.5)*seg+(Math.random()-0.5)*seg*0.7;
+    const cur=((rot%360)+360)%360,want=((target%360)+360)%360;
+    rot+=360*(reduce?1:6)+((want-cur+360)%360);
+    cv.style.transition=`transform ${reduce?0.3:5.5}s cubic-bezier(.12,.8,.1,1)`;cv.style.transform=`rotate(${rot}deg)`;
+    show('…','Spinning…');if(Snd.on){Snd.duck(1);Snd.ticks(reduce?0.4:5.5)}
+    setTimeout(()=>{const name=pool[i];show(name,'Your turn to answer:');if(Snd.on){Snd.fanfare();setTimeout(()=>Snd.duck(0),1800)}picked.push(name);
+      if($('#wRemove').checked){pool.splice(i,1);setTimeout(()=>{cv.style.transition='none';rot=0;cv.style.transform='rotate(0deg)';draw()},1600)}
+      spinning=false;save();count()},reduce?400:5600)};
+  $('#wReset').onclick=()=>{if(spinning)return;pool=names.slice();picked=[];save();draw();count();show('?','Press SPIN to pick a student')};
+  $('#wEdit').onclick=()=>{$('#wNames').value=names.join('\n');$('#wEditor').hidden=false;$('#wNames').focus()};
+  $('#wCancel').onclick=()=>{$('#wEditor').hidden=true};
+  $('#wSave').onclick=()=>{const L=[...new Set($('#wNames').value.split('\n').map(s=>s.trim()).filter(Boolean))];
+    if(!L.length){alert('Please enter at least one name.');return}names=L;pool=L.slice();picked=[];save();draw();count();$('#wEditor').hidden=true;show('?',`${L.length} names saved. Press SPIN.`)};
+  const box=$('#wheelBox');if(!box.requestFullscreen)$('#wFull').hidden=true;
+  $('#wFull').onclick=()=>{if(document.fullscreenElement){document.exitFullscreen()}else{box.requestFullscreen();Snd.start();mBtn()}};
+  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&Snd.on){Snd.stop();mBtn()}});
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+  draw();count();
+})();
+})();
+</script>
+<!-- Phone remote (receiver). The same block is in every chapter and lab page and the homepage. -->
+<style>
+.rm-btn{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:30;padding:6px 12px;font-size:14px}
+.rm-btn.on{background:var(--ok);border-color:var(--ok);color:#fff}
+@media (pointer:coarse){.rm-btn{display:none}}
+.rm-panel{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:70;display:flex;align-items:center;justify-content:center;padding:16px}
+.rm-panel[hidden]{display:none}
+.rm-card{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;max-width:400px;width:100%;padding:18px;text-align:center;font-size:15px}
+.rm-card h3{margin:0 0 6px;font-size:24px}
+.rm-qr{display:inline-block;background:#fff;padding:8px;border-radius:6px;margin:8px 0;min-height:120px;min-width:120px}
+.rm-qr svg,.rm-qr img{display:block;width:240px;height:240px}
+.rm-code{font:700 26px var(--cond);letter-spacing:.08em}
+.rm-st{margin:6px 0;font-weight:600}
+.rm-st.ok{color:var(--ok)}.rm-st.bad{color:var(--alarm)}
+.rm-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1D2730;color:#fff;padding:8px 16px;border-radius:20px;z-index:71;opacity:0;transition:opacity .3s;pointer-events:none;font-weight:600}
+.rm-toast.show{opacity:.94}
+</style>
+<button class="btn rm-btn" id="rmBtn" title="Control this page from your phone">📱 Phone remote</button>
+<div class="rm-panel" id="rmPanel" hidden><div class="rm-card" role="dialog" aria-label="Phone remote">
+  <h3>Phone remote</h3>
+  <div class="rm-st" id="rmSt">Connecting…</div>
+  <div class="rm-qr" id="rmQr"></div>
+  <div>Scan with your phone camera, or open <b id="rmLink"></b> and type:</div>
+  <div class="rm-code" id="rmCode"></div>
+  <p class="muted" style="font-size:13px;margin:8px 0">Only the first phone that connects can control this PC. Tip: pair before the projector shows this box. The remote keeps working when you open another chapter.</p>
+  <div class="row" style="justify-content:center"><button class="btn primary" id="rmClose">Close</button><button class="btn danger" id="rmStop">Stop remote</button></div>
+</div></div>
+<div class="rm-toast" id="rmToast" aria-live="polite"></div>
+<script>
+(function(){
+const L=k=>{try{return localStorage.getItem(k)}catch(e){return null}},S=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+const BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
+const AB='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const $=id=>document.getElementById(id);
+const btn=$('rmBtn'),panel=$('rmPanel'),toast=$('rmToast');
+if(!window.crypto||!crypto.subtle){btn.hidden=true;return}
+let cli=null,code=null,key=null,bi=0,lastN=0,phone=false,started=false,stT=null;
+const load=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)});
+const topic=x=>`emt30205/rm/${code.slice(0,4)}/${x}`;
+function say(t){toast.textContent=t;toast.classList.add('show');clearTimeout(say.t);say.t=setTimeout(()=>toast.classList.remove('show'),1600)}
+const secs=()=>[...document.querySelectorAll('section.topic')];
+function cur(){const a=secs();let c=null;const y=innerHeight*.35;for(const s of a){if(s.getBoundingClientRect().top<=y)c=s}return c}
+function info(s){const h=s.querySelector('h2');if(!h)return [s.id,'',''];const n=h.querySelector('.n');return [s.id,n?n.textContent:'',[...h.childNodes].filter(x=>x.nodeType===3).map(x=>x.textContent).join('').trim()]}
+function stepBtn(s){return s?[...s.querySelectorAll('.btn.primary,.hbtn.go')].find(b=>!b.disabled&&b.offsetParent):null}
+let want=null,wantT=0;
+function state(){if(!cli||!cli.connected)return;const s=Date.now()<wantT?want:cur(),b=stepBtn(s);
+  cli.publish(topic('s'),JSON.stringify({t:document.title.split('|')[0].trim(),p:location.pathname.split('/').pop()||'index.html',secs:secs().map(info),cur:s?s.id:'',step:b?b.textContent.trim().slice(0,32):'',wheel:!!$('spinBtn')}),{retain:true})}
+const later=()=>{clearTimeout(stT);stT=setTimeout(state,500)};
+function toY(y){y=Math.max(0,Math.min(y,document.documentElement.scrollHeight-innerHeight));window.scrollTo({top:y});setTimeout(()=>{if(Math.abs(scrollY-y)>40)window.scrollTo({top:y,behavior:'instant'});later()},1200)}
+const go=s=>{if(s){want=s;wantT=Date.now()+1500;toY(s.getBoundingClientRect().top+scrollY-10)}};
+const b64d=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function verify(m){try{const o=JSON.parse(m);if(typeof o.n!=='number'||o.n<=lastN)return null;
+  const ok=await crypto.subtle.verify('HMAC',key,b64d(o.g),new TextEncoder().encode(o.n+'|'+o.c));if(!ok)return null;const x=JSON.parse(o.c),own=L('rm-sid');if(own?x.s!==own:x.a!=='hello')return null;lastN=o.n;S('rm-n',String(lastN));return x}catch(e){return null}}
+function run(c){if(!L('rm-sid')&&c.a==='hello'&&c.s)S('rm-sid',c.s);
+  const a=secs(),s=cur(),i=a.indexOf(s);
+  if(c.a==='hello'){phone=true;btn.textContent='📱 Phone connected';$('rmSt').textContent='Phone connected ✓';$('rmSt').className='rm-st ok';say('📱 Phone connected');setTimeout(()=>{panel.hidden=true},1200)}
+  else if(c.a==='next'){if(i<a.length-1){go(a[i+1]);say('Next section ▶')}}
+  else if(c.a==='prev'){if(i>0){go(a[i-1]);say('◀ Previous section')}}
+  else if(c.a==='down')toY(scrollY+innerHeight*.6);
+  else if(c.a==='up')toY(scrollY-innerHeight*.6);
+  else if(c.a==='top'){want=null;wantT=Date.now()+1500;toY(0)}
+  else if(c.a==='go'){const t=document.getElementById(c.id);if(t&&t.matches('section.topic'))go(t)}
+  else if(c.a==='step'){const b=stepBtn(s);if(b){const r=b.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)window.scrollBy({top:r.top-innerHeight*.3});b.click();say('▶ '+b.textContent.trim().slice(0,30))}else say('No step button in this section')}
+  else if(c.a==='spin'){const w=$('spinBtn');if(w){go(w.closest('section'));setTimeout(()=>w.click(),600);say('Spinning the wheel')}}
+  else if(c.a==='theme'){const t=$('themeBtn');if(t)t.click()}
+  else if(c.a==='open'){if(/^[a-z0-9-]+\.html$/.test(c.h||'')){say('Opening '+c.h);location.href=c.h;return}}
+  state();later()}
+function showPairing(){const url=new URL('remote.html',location.href);url.hash=code+'.'+bi;
+  $('rmLink').textContent=url.host+url.pathname;$('rmCode').textContent=code.match(/.{4}/g).join('-');
+  if(window.qrcode){const q=qrcode(0,'M');q.addData(url.href);q.make();$('rmQr').innerHTML=q.createSvgTag(5,2)}}
+function connect(){const c=mqtt.connect(BROKERS[bi],{clientId:'emtpc'+Math.random().toString(16).slice(2,10),connectTimeout:7000,reconnectPeriod:4000});cli=c;let ok=false;
+  c.on('connect',()=>{ok=true;S('rm-b',String(bi));c.subscribe(topic('c'));state();btn.classList.add('on');btn.textContent=phone?'📱 Phone connected':'📱 Remote ready';
+    if(!phone){$('rmSt').textContent='Ready: waiting for your phone';$('rmSt').className='rm-st'}showPairing()});
+  c.on('message',async(t,m)=>{if(t!==topic('c'))return;const x=await verify(m.toString());if(x)run(x)});
+  c.on('offline',()=>{btn.classList.remove('on');btn.textContent='📱 Reconnecting…'});
+  setTimeout(()=>{if(!ok&&cli===c&&bi+1<BROKERS.length){c.end(true);bi++;$('rmSt').textContent='Trying another server…';connect()}else if(!ok&&cli===c){$('rmSt').textContent='Cannot reach the remote server from this network.';$('rmSt').className='rm-st bad'}},8000)}
+async function start(show){if(started){if(show)panel.hidden=false;return}started=true;
+  code=L('rm-code');if(!code||!/^[A-Z2-9]{12}$/.test(code)){code=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>AB[x%AB.length]).join('');S('rm-code',code);S('rm-n',null)}
+  S('rm-on','1');lastN=+L('rm-n')||0;bi=Math.min(+L('rm-b')||0,BROKERS.length-1);if(show)panel.hidden=false;btn.textContent='📱 Connecting…';
+  key=await crypto.subtle.importKey('raw',new TextEncoder().encode(code.slice(4)),{name:'HMAC',hash:'SHA-256'},false,['verify']);
+  try{if(!window.mqtt)await load('https://cdnjs.cloudflare.com/ajax/libs/mqtt/4.3.7/mqtt.min.js');if(!window.qrcode)await load('https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js')}
+  catch(e){$('rmSt').textContent='Could not load the remote. Check the internet connection.';$('rmSt').className='rm-st bad';started=false;return}
+  connect()}
+function stop(){S('rm-on',null);S('rm-sid',null);S('rm-code',null);S('rm-n',null);if(cli){try{cli.publish(topic('s'),'',{retain:true});cli.end(true)}catch(e){}}cli=null;started=false;phone=false;panel.hidden=true;btn.classList.remove('on');btn.textContent='📱 Phone remote';$('rmQr').innerHTML='';say('Phone remote stopped')}
+btn.onclick=()=>start(true);$('rmClose').onclick=()=>{panel.hidden=true};$('rmStop').onclick=stop;
+panel.onclick=e=>{if(e.target===panel)panel.hidden=true};
+addEventListener('scroll',later,{passive:true});
+if(L('rm-on')==='1'){if(L('rm-sid'))phone=true;start(false)}
+})();
+</script>
+</body>
+</html>
