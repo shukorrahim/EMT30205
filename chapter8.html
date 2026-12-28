@@ -739,6 +739,8 @@ code{font:600 .92em Consolas,"Courier New",monospace;background:var(--panel2);pa
 .cdx{display:grid;grid-template-columns:1fr;gap:14px;align-items:start}
 @media (min-width:900px){.cdx{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
 .cdx>*,.dbx>*{min-width:0}
+.todo8{max-width:720px;margin:0 0 14px;padding-left:26px}.todo8 li{margin-bottom:6px}.todo8 li::marker{font-family:var(--cond);font-weight:600;color:var(--sel)}
+.lg8{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin-top:8px}.lg8 i{display:inline-block;width:22px;margin-right:6px;vertical-align:middle}.lg8 i.d{width:11px;height:11px;border-radius:50%}
 .codebox{position:relative;max-height:560px;overflow-y:auto;background:#0D1317;color:#D6DEE4;border:4px solid var(--pipe);border-radius:6px;padding:10px 0;overflow-x:auto;font:14px/1.55 Consolas,"Courier New",monospace}
 .codebox div{white-space:pre;padding:0 12px;min-width:max-content;border-left:4px solid transparent}
 .codebox .c{color:#7FB98A}.codebox .k{color:#8FC1FF}.codebox .s{color:#F0C04A}
@@ -912,8 +914,17 @@ code{font:600 .92em Consolas,"Courier New",monospace;background:var(--panel2);pa
   <div class="key"><b>In one sentence</b>Send often enough to <strong>catch the fault</strong>, but not so often that you waste battery, data and cloud messages.</div>
   <div class="prose"><p>The time between two readings is the <b>sampling interval</b>. A tank level changes slowly, so once in ten minutes is plenty. A jammed pump can draw a dangerous current and clear itself within a few minutes.</p></div>
   <h3>Will you catch the jam?</h3>
-  <div class="prose"><p>Pump P3 jams for <b>4 minutes</b> at some moment in these two hours. The grey line is the real current. The blue dots are all that the cloud ever sees. Move the interval, and try several days.</p></div>
-  <div class="ctrl"><label>Send every <input type="range" id="smI" min="0" max="8" step="1" value="5" style="width:170px"> <b id="smIv">20 min</b></label><button class="btn primary" id="smNew">Another day</button><button class="btn" id="smCh" aria-pressed="false">Send on change: OFF</button></div>
+  <div class="prose"><p>Pump P3 gets jammed for <b>4 minutes</b>, and its current jumps from 8.5 A to 18 A. Then it clears by itself. The sensor node sends a reading only once in a while. Will one of its readings land inside those 4 minutes?</p></div>
+  <div class="note"><b>Your goal:</b> find the <b>longest</b> interval that catches the jam <b>every time</b>, not just by luck.</div>
+  <ol class="todo8">
+    <li>Look at the chart. The node sends every <b>20 minutes</b>. Did a dot land on the jam?</li>
+    <li>Press <b>Try another day</b> five times. The jam comes at a different time each day. How many times is it caught?</li>
+    <li>Move the <b>Send every</b> slider to the left (more often) and repeat step 2, until it is caught every time.</li>
+    <li>Look at the four boxes under the chart. What does sending more often cost you in messages, data and battery?</li>
+    <li>Now move the slider back to 60 min and switch <b>Send on change</b> to ON. The node now also sends at once when the current changes.</li>
+  </ol>
+  <div class="ctrl"><label>Send every <input type="range" id="smI" min="0" max="8" step="1" value="5" style="width:170px"> <b id="smIv">20 min</b></label><button class="btn primary" id="smNew">Try another day</button><button class="btn" id="smCh" aria-pressed="false">Send on change: OFF</button></div>
+  <div class="lg8"><span><i style="background:var(--off);height:4px"></i>Real current in the motor</span><span><i class="d" style="background:var(--sel)"></i>Reading sent to the cloud</span><span><i class="d" style="background:var(--alarm)"></i>Reading that caught the jam</span></div>
   <figure class="diagram scroll-x wide" style="margin:6px 0 0"><svg viewBox="0 0 900 250" id="smSvg" role="img" aria-label="Real motor current over two hours, with the readings sent to the cloud marked as dots"></svg></figure>
   <div class="pan-hint">↔ Swipe sideways to see the whole picture</div>
   <div class="stat" id="smStat"></div>
@@ -923,7 +934,7 @@ code{font:600 .92em Consolas,"Courier New",monospace;background:var(--panel2);pa
   <h3>What a good message looks like</h3>
   <div class="prose"><p>A number alone is useless a week later. Each reading should say <b>which device</b>, <b>what</b> was measured, the <b>value</b> with its <b>unit</b>, and <b>when</b>. Many systems write this in <b>JSON</b>, a simple text format of names and values:</p></div>
   <pre class="msg">{ "device": "P3", "time": "2026-12-28T09:15:00+08:00", "current_A": 8.6, "temp_C": 62.4 }</pre>
-  <div class="prose"><p>Can the cloud use each of these messages safely?</p></div>
+  <div class="prose"><p>Here are six messages from different nodes. Read each one and check: does it have the <b>device</b>, the <b>value with its unit</b>, and a <b>correct time</b>, and does the value make sense? Then tap <b>Good message</b> or <b>Has a problem</b>.</p></div>
   <div class="sorter" id="msSort"></div>
   <div class="fb" id="msFb" aria-live="polite"></div>
 </section>
@@ -1329,10 +1340,11 @@ $('#jobList').innerHTML=[['#D35400','1 · Choose','What fault, what signal?','8.
 (function(){const g=$('#smSvg'),IV=[1,2,5,10,15,20,30,45,60];const X=m=>60+m*7,Y=a=>200-a*8;let j=47,ch=false;
   [0,5,10,15,20].forEach(a=>{S('line',{x1:60,x2:900,y1:Y(a),y2:Y(a),stroke:'var(--line)','stroke-dasharray':'3 5'},g);T(g,52,Y(a)+4,a+' A',{'text-anchor':'end','font-size':13,class:'dim'})});
   for(let m=0;m<=120;m+=20)T(g,Math.min(X(m),870),222,m+' min',{'text-anchor':'middle','font-size':13,class:'dim'});
-  const L=S('polyline',{fill:'none',stroke:'var(--off)','stroke-width':3},g),V=S('polyline',{fill:'none',stroke:'var(--sel)','stroke-width':2,'stroke-dasharray':'5 4'},g),D=S('g',{},g);
+  const L=S('polyline',{fill:'none',stroke:'var(--off)','stroke-width':3},g),V=S('polyline',{fill:'none',stroke:'var(--sel)','stroke-width':2,'stroke-dasharray':'5 4'},g),D=S('g',{},g),J=T(g,0,34,'',{'text-anchor':'middle','font-size':14,fill:'var(--alarm)',class:'lb'});
   const cur=m=>m>=j&&m<j+4?18:8.5;
   function draw(){const iv=IV[+$('#smI').value];$('#smIv').textContent=iv+' min';
     L.setAttribute('points',`${X(0)},${Y(8.5)} ${X(j)},${Y(8.5)} ${X(j)},${Y(18)} ${X(j+4)},${Y(18)} ${X(j+4)},${Y(8.5)} ${X(120)},${Y(8.5)}`);
+    J.setAttribute('x',X(j+2));J.textContent='jam: 4 minutes';
     let P=[];for(let m=0;m<=120;m+=iv)P.push(m);if(ch)P=[...new Set([...P,j,j+4])].sort((a,b)=>a-b);
     D.innerHTML='';P.forEach(m=>{const h=cur(m)>11;S('circle',{cx:X(m),cy:Y(cur(m)),r:h?8:5,fill:h?'var(--alarm)':'var(--sel)'},D)});
     V.setAttribute('points',P.map(m=>`${X(m)},${Y(cur(m))}`).join(' '));
@@ -1341,7 +1353,7 @@ $('#jobList').innerHTML=[['#D35400','1 · Choose','What fault, what signal?','8.
     $('#smStat').innerHTML=[['Messages a day',Math.round(day).toLocaleString('en')+(ch?' + changes':'')],['Data a month',mb<1?Math.round(mb*1024)+' KB':mb.toFixed(1)+' MB'],['Battery life',ch?'needs mains':bat],['Chance to catch it',ch?'100 %':Math.min(100,Math.round(4/iv*100))+' %']].map(s=>`<div><div class="k">${s[0]}</div><div class="v">${s[1]}</div></div>`).join('');
     $('#smSay').innerHTML=(hit?'<b style="color:var(--ok)">✔ Caught.</b> ':'<b style="color:var(--alarm)">✘ Missed.</b> The jam happened between two readings. The dashboard shows a perfectly healthy motor. ')+
       (ch?'The node checks the current every few seconds by itself, and sends at once when it changes by more than 1 A. It still sends on the normal interval, to prove that it is alive (a <b>heartbeat</b>). You get few messages and miss nothing, but the node must stay awake, so it needs mains power.'
-       :iv<=4?'The interval is shorter than the jam, so at least one reading always lands inside it.':hit?`But with ${iv} minutes between readings this was luck. Press <b>Another day</b> a few times.`:`<b>Rule:</b> the interval must be shorter than the shortest event you want to see, here 4 minutes.`)}
+       :iv<=4?'<b>Rule:</b> the interval is shorter than the jam (4 minutes), so at least one reading always lands inside it. '+(iv===2?'This is the longest setting on the slider that never misses: <b>goal reached!</b>':'This is safe, but do you need to send this often? Try one step to the right.'):hit?`But with ${iv} minutes between readings this was luck. Press <b>Try another day</b> a few times.`:`Move the slider to the left to send more often.`)}
   $('#smI').oninput=draw;$('#smNew').onclick=()=>{let q;do{q=6+Math.floor(Math.random()*104)+.5}while(Math.abs(q-j)<8);j=q;draw()};
   $('#smCh').onclick=()=>{ch=!ch;$('#smCh').setAttribute('aria-pressed',ch);$('#smCh').textContent='Send on change: '+(ch?'ON':'OFF');draw()};draw()})();
 sorter($('#msSort'),$('#msFb'),[
