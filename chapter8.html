@@ -753,9 +753,12 @@ code{font:600 .92em Consolas,"Courier New",monospace;background:var(--panel2);pa
 /* 8.5 dashboard */
 .dbx{display:grid;grid-template-columns:1fr;gap:14px;align-items:start;margin-top:8px}
 @media (min-width:860px){.dbx{grid-template-columns:220px minmax(0,1fr)}}
-.dbw{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.dbw{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
 @media (min-width:860px){.dbw{grid-template-columns:1fr}}
 .dbw button{text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:6px;padding:8px 12px;cursor:pointer;min-height:44px;font-weight:600;font-size:16px}
+.dbw button{display:flex;align-items:center;gap:10px;padding:6px 8px;line-height:1.2}
+.dbw button svg{flex:0 0 64px;width:64px;height:44px;border-radius:4px;background:#0E1418}
+.dbw button small{display:block;font-weight:400;font-size:13px;color:var(--ink2);margin-top:2px}
 .dbw button[aria-pressed="true"]{border-color:var(--sel);background:var(--sel-soft)}
 #dbSvg{background:#0D1317}
 /* 8.7 */
@@ -947,7 +950,7 @@ code{font:600 .92em Consolas,"Courier New",monospace;background:var(--panel2);pa
   <div class="note"><b>Your goal:</b> find the best widget for all six questions.</div>
   <ol class="todo8">
     <li>Tap a <b>question</b>.</li>
-    <li>Tap the <b>widget</b> that you think answers it fastest. It appears on the dashboard screen.</li>
+    <li>Look at the small pictures, then tap the <b>widget</b> that you think answers it fastest. It appears on the dashboard screen.</li>
     <li>Read the message under the screen. If it says ✘, try another widget.</li>
     <li>When it says ✔, the question is solved. Go to the next question.</li>
   </ol>
@@ -1421,7 +1424,16 @@ $('#jobList').innerHTML=[['#D35400','1 · Choose','What fault, what signal?','8.
     ()=>{const r=rng(5),p=[];for(let i=0;i<=30;i++)p.push(`${60+i*14.6},${(200-((62+i*.45+(r()-.5)*2)-55)*5).toFixed(1)}`);[60,70,80].forEach(v=>{S('line',{x1:60,x2:500,y1:200-(v-55)*5,y2:200-(v-55)*5,stroke:v===80?'#FF8A84':'#34424D','stroke-dasharray':'4 4'},g);T(g,52,204-(v-55)*5,v+'°',{'text-anchor':'end','font-size':14,class:'dim'})});S('polyline',{points:p.join(' '),fill:'none',stroke:'#7FE3FF','stroke-width':3},g);T(g,280,232,'P3 temperature, last 30 days',{'text-anchor':'middle','font-size':15,class:'dim'});T(g,66,66,'limit',{'font-size':13,fill:'#FF8A84'})},
     ()=>{[['P1',2150],['P2',640],['P3',2890]].forEach((b,i)=>{const h=b[1]/3000*150;S('rect',{x:90+i*130,y:200-h,width:80,height:h,fill:i===2?'#5AA8FF':'#3E6E96'},g);T(g,130+i*130,192-h,b[1].toLocaleString('en')+' kWh',{'text-anchor':'middle','font-size':15,class:'lb'});T(g,130+i*130,224,b[0],{'text-anchor':'middle','font-size':20,class:'lb'})});S('line',{x1:60,x2:470,y1:200,y2:200,stroke:'#8A99A6'},g)},
     ()=>{[['Time','Pump','Event'],['23:41','P1','Vibration high'],['23:58','P1','Back to normal'],['02:14','P3','Temperature high, 82 °C'],['02:20','P3','Acknowledged by technician'],['03:05','P3','Back to normal']].forEach((r,i)=>{const y=40+i*34;if(i)S('line',{x1:30,x2:490,y1:y-22,y2:y-22,stroke:'#34424D'},g);r.forEach((t,k)=>T(g,[40,120,190][k],y,t,{'font-size':16,fill:i?(/high/.test(r[2])?'#FF8A84':'#D6DEE4'):'#8A99A6'}))})}];
-  $('#dbQ').innerHTML=Q.map(x=>`<button class="chip" aria-pressed="false">${x[0]}</button>`).join('');$('#dbW').innerHTML=W.map(x=>`<button aria-pressed="false">${x[0]}</button>`).join('');
+  $('#dbQ').innerHTML=Q.map(x=>`<button class="chip" aria-pressed="false">${x[0]}</button>`).join('');
+  /* small picture and everyday example on each widget button */
+  const EX=['like the light on a phone charger','like a digital clock','like a car speedometer','like a heartbeat trace','like comparing exam marks','like a call history'];
+  const PIC=['<circle cx="20" cy="22" r="10" fill="#3FB950"/><circle cx="46" cy="22" r="9" fill="#2A3843" stroke="#8A99A6" stroke-width="2"/>',
+    '<text x="32" y="30" text-anchor="middle" style="font:600 22px var(--cond);fill:#7FE3FF">25.0</text>',
+    '<g fill="none" stroke-width="7"><path d="M12,36 A20,20 0 0 1 38.2,17" stroke="#3FB950"/><path d="M38.2,17 A20,20 0 0 1 46.1,21.9" stroke="#F0C04A"/><path d="M46.1,21.9 A20,20 0 0 1 52,36" stroke="#E5484D"/></g><path d="M32,36 L26,21" stroke="#fff" stroke-width="2.5"/><circle cx="32" cy="36" r="3" fill="#fff"/>',
+    '<path d="M8,5 V38 H58" fill="none" stroke="#8A99A6" stroke-width="1.5"/><path d="M10,24 L18,18 L26,27 L34,14 L42,22 L50,17 L57,25" fill="none" stroke="#7FE3FF" stroke-width="2.5"/>',
+    '<path d="M6,38 H58" stroke="#8A99A6" stroke-width="1.5"/><g fill="#5AA8FF"><rect x="11" y="20" width="10" height="18"/><rect x="27" y="8" width="10" height="30"/><rect x="43" y="26" width="10" height="12"/></g>',
+    '<path d="M6,15 H58 M6,25 H58 M6,35 H58" stroke="#34424D"/><g stroke-width="3"><path d="M7,10 H17 M23,10 H42" stroke="#8A99A6"/><path d="M7,20 H17 M23,20 H54 M7,30 H17 M23,30 H47" stroke="#D6DEE4"/></g>'];
+  $('#dbW').innerHTML=W.map((x,i)=>`<button aria-pressed="false"><svg viewBox="0 0 64 44" aria-hidden="true">${PIC[i]}</svg><span>${x[0]}<small>${EX[i]}</small></span></button>`).join('');
   const qb=$$('#dbQ .chip'),wb=$$('#dbW button');
   function draw(){press(qb,qb[q]);press(wb,w<0?null:wb[w]);g.innerHTML='';
     if(w<0){$('#dbT').textContent='DASHBOARD';T(g,260,130,'Step 2: tap a widget',{'text-anchor':'middle','font-size':20,class:'dim'});$('#dbSay').innerHTML=`<b>${Q[q][0]}</b> Now tap the widget that answers this fastest.`;return}
