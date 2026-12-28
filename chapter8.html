@@ -202,15 +202,12 @@ input[type=range]{width:100%;accent-color:var(--sel)}
 .winner.go{animation:win .7s ease-out}
 @keyframes win{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.12)}100%{transform:scale(1)}}
 #wNames{width:100%;margin-top:6px;font:16px/1.5 var(--body);padding:8px;border:1px solid var(--pipe);border-radius:3px;background:var(--panel);color:var(--ink)}
-/* Key idea, teaching tips, jargon buster */
+/* Key idea, teaching tips */
 .key{font-size:18px;font-weight:500;border-left:4px solid var(--sel);padding:8px 14px;margin:0 0 14px;background:var(--panel);border-radius:0 4px 4px 0;max-width:760px}
 .key b{display:block;font-family:var(--cond);font-size:14px;font-weight:600;color:var(--sel);text-transform:uppercase;letter-spacing:.06em}
 .tip{border:1px dashed var(--pipe);border-radius:4px;padding:8px 14px;margin:14px 0;background:var(--panel);max-width:760px}
 .tip summary{cursor:pointer;font-weight:600;min-height:28px;display:flex;align-items:center}
 .tip p{margin:8px 0 0;font-size:16px}
-.jargon{margin-top:26px}
-.jargon .flip{height:150px}
-.jargon .flip .f b{font-size:24px}
 /* Quiz */
 .q{margin-bottom:22px}
 .q p{font-weight:600;margin-bottom:8px}
@@ -797,7 +794,7 @@ code{font:600 .92em Consolas,"Courier New",monospace;background:var(--panel2);pa
   <div class="brand"><b>IoT in Monitoring Systems</b><span>Monitoring System Integration, Chapter 8</span></div>
   <a class="home" href="index.html">&larr; Course homepage</a>
   <ol id="navlist"><li class="home-m"><a href="index.html">&#8962; Home</a></li></ol>
-  <div class="progress"><span id="progTxt">0 of 11 sections visited</span><div class="bar"><i id="progBar"></i></div></div>
+  <div class="progress"><span id="progTxt">0 of 10 sections visited</span><div class="bar"><i id="progBar"></i></div></div>
 </nav>
 
 <main>
@@ -1091,13 +1088,6 @@ code{font:600 .92em Consolas,"Courier New",monospace;background:var(--panel2);pa
     <div><b>Update</b>Keep a list of every node and install firmware updates. Remove nodes that nobody uses.</div>
   </div>
   <div class="note">Next: <b>Chapter 9: Design PLC and SCADA Systems</b>, where you design a complete system from the first meeting to the final test.</div>
-</section>
-
-<!-- A-Z -->
-<section class="topic" id="s9">
-  <h2><span class="n">A–Z</span>Jargon buster</h2>
-  <div class="prose"><p>IoT monitoring words in everyday language. Tap a card to flip it.</p></div>
-  <div class="jargon" style="margin-top:0"><div class="cards" id="jargon"></div></div>
 </section>
 
 <!-- Class game -->
@@ -1532,31 +1522,6 @@ cmpTable($('#siTab'),[['PLC and SCADA','control'],['IIoT','monitoring and analys
     await mv([[700,130],[700,200],[660,230],[585,230]],600,'#FF5A52');if(!rw){say('<b>Blocked.</b> The gateway is read only, so it has no way to pass a command to the PLC. The attacker may see data, but cannot touch the pump.');return}
     await mv([[515,270],[515,298],[107,298],[107,260],[175,230],[260,230]],450,'#FF5A52');const was=run;run=false;draw();say(was?'<b>The pump stops.</b> The gateway passed the command to the PLC like any other. One stolen password has stopped the water supply.':'<b>The command reached the PLC.</b> The pump was already stopped, but the attacker could just as easily start it. Start it from SCADA and attack again.',true)});
   draw()})();
-
-/* ===== Jargon buster ===== */
-const JG=[['Condition monitoring','A fitness watch for machines','Measuring the health of equipment all the time while it runs.'],
-  ['Predictive maintenance','Changing tyres before they burst','Using trends in the data to repair a machine just before it fails.'],
-  ['Baseline','Your normal weight','The readings of a healthy machine. Later readings are compared with it.'],
-  ['CT','A ring that feels the current','Current transformer: clips round one wire and gives a small signal that follows its current.'],
-  ['Single phasing','A three-legged stool with one leg gone','A three-phase motor that has lost one phase. It overheats quickly.'],
-  ['Bias','Standing on a box to see over the wall','Adding a fixed voltage so that an AC signal never goes below zero.'],
-  ['Serial Monitor','The device\'s diary','The window on your laptop where the ESP32 prints its messages.'],
-  ['API key','The key to your locker','A secret code that lets a device write to your cloud channel.'],
-  ['Sampling interval','The time between two photos','How long the node waits between readings.'],
-  ['Send on change','Calling home only when there is news','The node sends only when the value has really changed.'],
-  ['Heartbeat','"I am still here"','A regular message that proves the node is alive, even when nothing changes.'],
-  ['JSON','A form with labelled boxes','A text format of names and values, such as {"temp_C": 62.4}.'],
-  ['Timestamp','The date stamp on a letter','The date and time saved with every reading.'],
-  ['Widget','One instrument on the dashboard','A gauge, chart, lamp or table that you place on the screen.'],
-  ['Deadband','The gap in an air-con thermostat','How far a value must fall back before the alarm resets. Also called hysteresis.'],
-  ['Alarm fatigue','The boy who cried wolf','When too many false alarms make people ignore the real one.'],
-  ['Calibration','Checking your watch against the radio','Comparing a sensor with a trusted meter and correcting it.'],
-  ['Firewall','The guard at the gate','A device that lets only allowed traffic pass between two networks.'],
-  ['TLS','A sealed envelope','Encryption that stops anyone from reading or changing data on the way.'],
-  ['OPC UA','A common language for machines','A secure standard for sharing data between PLCs, SCADA and other software of any brand.']];
-$('#jargon').innerHTML=JG.map(c=>`<button class="flip" aria-pressed="false"><div class="in"><div class="f"><b>${c[0]}</b><span>Tap to see</span></div><div class="b"><b style="font-size:18px;font-family:var(--cond)">${c[1]}</b><span style="margin-top:4px">${c[2]}</span></div></div></button>`).join('');
-$$('#jargon .flip').forEach(f=>f.onclick=()=>{f.classList.toggle('on');f.setAttribute('aria-pressed',f.classList.contains('on'))});
-
 
 /* Class game: name wheel: names live only in this browser (localStorage), never in the page */
 (function(){
