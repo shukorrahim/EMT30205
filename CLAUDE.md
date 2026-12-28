@@ -21,10 +21,10 @@ served by GitHub Pages at https://shukorrahim.github.io/EMT30205/. Students use 
   a 6-character room code. Messages go through the same public MQTT brokers, AES-GCM encrypted with a
   key from the room code; the host connects to BOTH brokers so students on either one reach the game.
   Results stay only on the host computer (copy to Excel / CSV).
-- `game6.html` — "IoT Challenge", the same live game with 10 Chapter 6 questions (its own last section
-  of Chapter 6, after the name wheel, at the lecturer's request). It is game.html with a new question list and its own storage keys
+- `game6.html` — "IoT Challenge", the same live game with 10 Chapter 7 (IoT) questions (its own last section
+  of Chapter 7, after the name wheel, at the lecturer's request). It is game.html with a new question list and its own storage keys
   (`game6-…`), so a Chapter 4 game in the same browser is not resumed by mistake.
-- Class board (in `chapter8.html`, section `sb` after 8.2) — a live Padlet-like wall: students post a device or process, the sensor and the fault.
+- Class board (in `chapter9.html`, section `sb` after 9.2) — a live Padlet-like wall: students post a device or process, the sensor and the fault.
   Same MQTT servers and AES-GCM encryption as `game.html`, with a 6-character code. The lecturer's browser keeps the notes
   (localStorage `board8-host`), so it must be open to receive new ones; nothing is written into the page.
 - `remote.html` — the lecturer's phone remote. Every page (homepage, chapters, labs) ends with the
@@ -37,8 +37,9 @@ Every page is one self-contained HTML file: all CSS and JS inline, no build step
 
 ## Course plan (9 chapters) and topic owners
 Each topic is taught in full in ONE chapter only. Other chapters give a one-line recap and link to it.
-The lecturer's HMI source file (old chapter 4) is split into Chapters 4 and 5, so chapters 6 to 9
-now match the numbers of the lecturer's source files again.
+The lecturer's HMI source file (old chapter 4) is split into Chapters 4 and 5. The design chapter (source file 9) was moved
+to Chapter 6 at the lecturer's request, so the IoT chapters are 7, 8 and 9. Their progress keys kept the old names on purpose
+(`ch6-seen` = Chapter 7, `ch7-seen` = Chapter 8, `ch8-seen` = Chapter 9, `design-seen` = Chapter 6), so students keep their progress.
 
 | Ch | Title | Owns | Links back to |
 |---|---|---|---|
@@ -47,10 +48,10 @@ now match the numbers of the lecturer's source files again.
 | 3 | Serial Communication | RS-232/422/485, differential signalling, half/full duplex, converters, nodes, wired topologies (bus, ring, star, tree), PLC networking | OSI and "what is a protocol" → Ch 2 |
 | 4 | Human Machine Interface (Part 1) | HMI in the loop, input/output, architecture under the screen, evolution, industries, the 5 HMI design rules (schematic, colour, layout, values, consistency) | "what is an HMI" → Ch 1.10 |
 | 5 | Human Machine Interface (Part 2) | PLC and HMI: linking ladder diagrams to HMI graphics through addresses (5.1), HMI components, HMI reading/writing PLC addresses, CX-Designer, Tutorial 1, Tutorial 2 (production counter) and Tutorial 3 (three products in three hours). No jargon buster (lecturer's choice) | design rules → Ch 4; serial link → Ch 3; work bits → Lab 2 |
-| 6 | Introduction to the Internet of Things (IoT) | what IoT is (4 ingredients), history, sense-think-act-share loop, why IoT in monitoring (5 benefits), 5 monitoring examples, advantages/disadvantages, IoT vs IIoT. No quiz and no jargon buster (lecturer's choice) | SCADA → Ch 1 |
-| 7 | IoT Architecture and Components | the 4 building blocks (sensors/actuators, devices, gateway, cloud) plus the user interface: architecture and connect-compute-communicate, sensor signals and relays, ESP32/ESP8266/Arduino/Pi table, gateway (protocol conversion, edge, buffering), D2D vs device-to-cloud, wireless comparison table (Wi-Fi, Bluetooth, Zigbee, LoRa, 4G/5G), MQTT, cloud platforms, design challenge. Running example: water tank | IoT definition → Ch 6; star topology → Ch 3 |
-| 8 | IoT in Monitoring Systems | building an IoT monitoring system, running example pump motor P3: detection time vs walking rounds, what to measure (fault symptoms), ESP32 wiring and program (ThingSpeak), sampling interval and message format, choosing dashboard widgets, alarm rules (limit, delay, deadband), calibration and fault finding, SCADA with IIoT and security. No quiz and no jargon buster (lecturer's choice). No source file: written from the syllabus topics | IoT definition, IIoT → Ch 6; boards, MQTT, platforms → Ch 7; HMI design rules → Ch 4; alarms → Ch 1 |
-| 9 | Design PLC and SCADA Systems | the design process (11 steps), FAT/SAT, documentation, one worked project | control philosophy → Ch 1; I/O list → Lab 1; comms → Ch 2/3; HMI screens → Ch 4/5 |
+| 6 | Design PLC and SCADA Systems | the 7-step design process (from the lecturer's slides), control philosophy of one project (water tank), I/O types and I/O list (CP1L addresses), analog scaling, start/stop with overload interlock, conveyor sequence, tag mapping, simulation/FAT/SAT, documents and handover, parts washer group challenge. No quiz and no jargon buster | control philosophy types, SCADA parts → Ch 1; I/O addresses → Lab 1; comms → Ch 2/3; HMI design rules → Ch 4/5; timers, counters → Labs 3, 5 |
+| 7 | Introduction to the Internet of Things (IoT) | what IoT is (4 ingredients), history, sense-think-act-share loop, why IoT in monitoring (5 benefits), 5 monitoring examples, advantages/disadvantages, IoT vs IIoT. No quiz and no jargon buster (lecturer's choice) | SCADA → Ch 1 |
+| 8 | IoT Architecture and Components | the 4 building blocks (sensors/actuators, devices, gateway, cloud) plus the user interface: architecture and connect-compute-communicate, sensor signals and relays, ESP32/ESP8266/Arduino/Pi table, gateway (protocol conversion, edge, buffering), D2D vs device-to-cloud, wireless comparison table (Wi-Fi, Bluetooth, Zigbee, LoRa, 4G/5G), MQTT, cloud platforms, design challenge. Running example: water tank | IoT definition → Ch 7; star topology → Ch 3 |
+| 9 | IoT in Monitoring Systems | building an IoT monitoring system, running example pump motor P3: detection time vs walking rounds, what to measure (fault symptoms), ESP32 wiring and program (ThingSpeak), sampling interval and message format, choosing dashboard widgets, alarm rules (limit, delay, deadband), calibration and fault finding, SCADA with IIoT and security. No quiz and no jargon buster (lecturer's choice). No source file: written from the syllabus topics | IoT definition, IIoT → Ch 7; boards, MQTT, platforms → Ch 8; HMI design rules → Ch 4; alarms → Ch 1 |
 
 ## Style rules
 - Industrial look: grey HMI-style page, Barlow / Barlow Condensed fonts, colour used mainly

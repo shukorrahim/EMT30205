@@ -91,7 +91,7 @@ table.res td.n{text-align:right;font-variant-numeric:tabular-nums}
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><b>🎮 IoT Challenge · Chapter 6</b><span class="st" id="st"></span></div>
+  <div class="top"><b>🎮 IoT Challenge · Chapter 7</b><span class="st" id="st"></span></div>
   <div id="app"></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/4.3.7/mqtt.min.js"></script>
@@ -193,7 +193,7 @@ const pub=async(sub,o,retain)=>{const m=await seal(o);if(hosts.length)hosts.forE
 function landing(){$('#app').innerHTML=`<div class="choose">
   <button id="asHost"><b>🖥 I am the lecturer</b>Host the game on the projector. Students join with their phones.</button>
   <button id="asPlayer"><b>📱 I am a student</b>Join the game with the code on the projector.</button></div>
-  <p class="muted" style="text-align:center"><a href="chapter6.html">← Back to Chapter 6</a></p>`;
+  <p class="muted" style="text-align:center"><a href="chapter7.html">← Back to Chapter 7</a></p>`;
   $('#asHost').onclick=host;$('#asPlayer').onclick=()=>player('')}
 
 /* ===== HOST ===== */
