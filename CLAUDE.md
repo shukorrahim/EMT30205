@@ -24,6 +24,9 @@ served by GitHub Pages at https://shukorrahim.github.io/EMT30205/. Students use 
 - `game6.html` — "IoT Challenge", the same live game with 10 Chapter 6 questions (its own last section
   of Chapter 6, after the name wheel, at the lecturer's request). It is game.html with a new question list and its own storage keys
   (`game6-…`), so a Chapter 4 game in the same browser is not resumed by mistake.
+- Class board (in `chapter8.html`, section `sb` after 8.2) — a live Padlet-like wall: students post a device or process, the sensor and the fault.
+  Same MQTT servers and AES-GCM encryption as `game.html`, with a 6-character code. The lecturer's browser keeps the notes
+  (localStorage `board8-host`), so it must be open to receive new ones; nothing is written into the page.
 - `remote.html` — the lecturer's phone remote. Every page (homepage, chapters, labs) ends with the
   same "Phone remote (receiver)" block before `</body>`: copy it into every new page and add the new
   page to the `PAGES` list in `remote.html`. It uses public MQTT brokers (HiveMQ, EMQX fallback);

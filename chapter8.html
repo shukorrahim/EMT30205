@@ -795,7 +795,7 @@ code{font:600 .92em Consolas,"Courier New",monospace;background:var(--panel2);pa
   <div class="brand"><b>IoT in Monitoring Systems</b><span>Monitoring System Integration, Chapter 8</span></div>
   <a class="home" href="index.html">&larr; Course homepage</a>
   <ol id="navlist"><li class="home-m"><a href="index.html">&#8962; Home</a></li></ol>
-  <div class="progress"><span id="progTxt">0 of 10 sections visited</span><div class="bar"><i id="progBar"></i></div></div>
+  <div class="progress"><span id="progTxt">0 of 11 sections visited</span><div class="bar"><i id="progBar"></i></div></div>
 </nav>
 
 <main>
@@ -858,6 +858,13 @@ code{font:600 .92em Consolas,"Courier New",monospace;background:var(--panel2);pa
   <div class="prose"><p>The same thinking works for everything in the maintenance plan. Tap a piece of equipment.</p></div>
   <div class="chips" id="eqPick" role="group" aria-label="Equipment"></div>
   <div class="panel" id="eqInfo" aria-live="polite"></div>
+</section>
+
+<!-- Class board -->
+<section class="topic" id="sb">
+  <h2><span class="n">✎</span>Class board: what would you monitor?</h2>
+  <div class="prose"><p>Your turn. Think of a <b>device or a process</b> that you know: at home, at the campus, at your workplace or in a factory. Which <b>sensor</b> would you put on it, and what fault would it catch? Post your idea on the board, then read your friends' ideas and like the good ones.</p></div>
+  <div id="bd"></div>
 </section>
 
 <!-- 8.3 -->
@@ -1554,6 +1561,150 @@ $$('#jargon .flip').forEach(f=>f.onclick=()=>{f.classList.toggle('on');f.setAttr
 })();
 })();
 </script>
+<!-- Class board (live sticky notes, after 8.2). Same public MQTT servers and encryption as game.html.
+     The lecturer's browser keeps the notes (localStorage "board8-host"); nothing is written into this page. -->
+<style>
+.bd-pick{display:grid;grid-template-columns:1fr;gap:12px;margin-top:8px}
+@media (min-width:700px){.bd-pick{grid-template-columns:1fr 1fr}}
+.bd-pick button{text-align:left;background:var(--panel);border:2px solid var(--sel);border-radius:8px;padding:16px;cursor:pointer;font-size:16px;color:var(--ink)}
+.bd-pick button b{display:block;font-family:var(--cond);font-size:24px;color:var(--sel)}
+.bd-wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:14px;align-items:start}
+.bd-note{position:relative;background:var(--nc);color:#1D2730;border-radius:3px;padding:14px 14px 10px;box-shadow:0 3px 8px rgba(0,0,0,.25);font-size:16px;line-height:1.4;overflow-wrap:anywhere;min-width:0}
+.bd-note::before{content:"";position:absolute;top:-7px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#C22E29;box-shadow:0 2px 3px rgba(0,0,0,.4)}
+.bd-note.new{animation:win .6s ease-out}
+.bd-note h4{margin:0 0 6px;font-family:var(--cond);font-size:22px;line-height:1.15}
+.bd-note dl{margin:0;display:grid;gap:4px}.bd-note dt{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:#4B5661}.bd-note dd{margin:0}
+.bd-note .by{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;border-top:1px solid rgba(0,0,0,.18);padding-top:6px;font-size:14px;font-weight:600}
+.bd-note button{background:rgba(255,255,255,.65);border:1px solid rgba(0,0,0,.3);border-radius:16px;padding:3px 11px;cursor:pointer;font-size:14px;color:#1D2730}
+.bd-note button[aria-pressed="true"]{background:#C22E29;color:#fff;border-color:#C22E29}
+.bd-note .acts{display:flex;gap:6px}
+.bd-top{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.bd-qr{background:#fff;padding:8px;border-radius:6px;flex:none}.bd-qr svg{display:block;width:170px;height:170px}
+.bd-code{font:700 54px/1 var(--cond);letter-spacing:.1em;color:var(--sel)}
+.bd-info{flex:1;min-width:230px}
+.bd-st{font-size:14px;font-weight:600;color:var(--ink2)}
+.bd-form label{display:block;font-weight:600;font-size:15px;margin-top:12px}.bd-form label small{font-weight:400;color:var(--ink2)}
+.bd-form input,.bd-form textarea{display:block;width:100%;font:16px/1.4 var(--body);padding:10px;margin-top:4px;border:1px solid var(--pipe);border-radius:4px;background:var(--panel2);color:var(--ink)}
+.bd-form textarea{min-height:70px;resize:vertical}
+.bd-form .code{font:700 30px var(--cond);letter-spacing:.1em;text-transform:uppercase;max-width:220px}
+#bd:fullscreen{background:var(--canvas);overflow:auto;padding:26px}
+#bd:fullscreen .bd-note{font-size:19px}#bd:fullscreen .bd-note h4{font-size:27px}#bd:fullscreen .bd-wall{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.bd-err{color:var(--alarm);font-weight:600;min-height:24px;margin-top:6px}
+@media (pointer:coarse){.bd-note button{min-height:44px;min-width:44px}.bd-form input{min-height:48px}}
+</style>
+<script>
+(function(){
+const box=document.getElementById('bd');if(!box)return;
+const q=s=>box.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const L=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},SV=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+if(!window.crypto||!crypto.subtle){box.innerHTML='<div class="panel">The class board needs a newer browser. Open this page over https in Chrome or Safari.</div>';return}
+const BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'],AB='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const COL=['#FFF0A3','#CFE6FF','#D3F0CD','#FFD8CC','#E5DAFF','#CDEFEA'],MAXP=120,MINE=5,LEN={nm:20,d:60,s:80,w:140};
+const enc=new TextEncoder(),dec=new TextDecoder();let key,base,clis=[];
+const b64=b=>{let s='';b.forEach(x=>s+=String.fromCharCode(x));return btoa(s)},unb=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const rid=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>AB[x%AB.length]).join('');
+const cl=(v,n)=>String(v==null?'':v).replace(/\s+/g,' ').trim().slice(0,n);
+const hash=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h};
+async function room(code){key=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',enc.encode('emt30205-board:'+code)),'AES-GCM',false,['encrypt','decrypt']);
+  base='emt30205/b/'+[...new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode('board-topic:'+code))).slice(0,8)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+async function seal(o){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(o)))),b=new Uint8Array(12+ct.length);b.set(iv);b.set(ct,12);return b64(b)}
+async function unseal(s){try{const b=unb(s);return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))))}catch(e){return null}}
+const load=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)});
+async function libs(){if(!window.mqtt)await load('https://cdnjs.cloudflare.com/ajax/libs/mqtt/4.3.7/mqtt.min.js');if(!window.qrcode)await load('https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js')}
+const st=t=>{const e=q('.bd-st');if(e)e.textContent=t};
+const up=()=>{const n=clis.filter(c=>c.connected).length;st(n?'● connected':'○ reconnecting…')};
+function open1(url,sub,onMsg,onUp){const c=mqtt.connect(url,{clientId:'emtb'+rid(10),connectTimeout:8000,reconnectPeriod:3000});clis.push(c);
+  c.on('connect',()=>{c.subscribe(base+sub);up();onUp()});c.on('offline',up);c.on('message',async(t,m)=>{const o=await unseal(m.toString());if(o)onMsg(o)});return c}
+async function pub(sub,o,retain){const m=await seal(o);clis.forEach(c=>{if(c.connected)c.publish(base+sub,m,{retain:!!retain})})}
+const drop=()=>{clis.forEach(c=>c.end(true));clis=[]};
+
+/* one sticky note */
+let known=null;
+function wall(el,posts,acts){const first=!known;if(first)known=new Set(posts.map(p=>p.k));
+  el.innerHTML=posts.map(p=>{const n=!known.has(p.k);known.add(p.k);return `<div class="bd-note${n?' new':''}" style="--nc:${COL[hash(p.k)%COL.length]}" data-k="${esc(p.k)}"><h4>${esc(p.d)}</h4><dl><dt>Sensor</dt><dd>${esc(p.s)}</dd>${p.w?`<dt>To catch</dt><dd>${esc(p.w)}</dd>`:''}</dl><div class="by"><span>${esc(p.nm)}</span><span class="acts">${acts(p)}</span></div></div>`}).join('')}
+
+/* ===== Start screen ===== */
+const EX=[{k:'ex1',d:'Lift motor',s:'Current transformer (CT)',w:'Overload, worn brake',nm:'Example',n:4},{k:'ex2',d:'Cold room in a supermarket',s:'DS18B20 temperature probe, door switch',w:'Door left open, compressor fault',nm:'Example',n:2},{k:'ex3',d:'Surau water tank',s:'Ultrasonic level sensor',w:'Tank empty or overflowing',nm:'Example',n:3}];
+function start(){drop();const h=L('board8-host');
+  box.innerHTML=`<div class="bd-pick"><button id="bdHost"><b>🖥 I am the lecturer</b>${h?`Continue the board <strong>${esc(h.code)}</strong> (${h.posts.length} notes).`:'Open a board on the projector. Students join with their phones.'}</button><button id="bdStu"><b>📱 I am a student</b>Join with the code on the projector and post your idea.</button></div><p class="muted" style="margin:14px 0 0">Example notes:</p><div class="bd-wall"></div>`;
+  known=null;wall(q('.bd-wall'),EX,p=>`♥ ${p.n}`);q('#bdHost').onclick=()=>host();q('#bdStu').onclick=()=>join('')}
+const wait=t=>{box.innerHTML=`<div class="panel">${t}</div>`};
+const fail=t=>{drop();box.innerHTML=`<div class="panel"><div class="bd-err">${t}</div><button class="btn" id="bdBack">← Back</button></div>`;q('#bdBack').onclick=start};
+
+/* ===== Lecturer ===== */
+let H=null,hT;
+const save=()=>SV('board8-host',H);
+const hPub=()=>{clearTimeout(hT);hT=setTimeout(()=>pub('/h',{t:'b',off:H.off,gone:H.gone.slice(-60),p:H.posts.map(p=>({k:p.k,nm:p.nm,d:p.d,s:p.s,w:p.w,n:p.likes.length}))},true),250)};
+const hChange=()=>{save();hDraw();hPub()};
+async function host(){H=L('board8-host')||{code:rid(6),posts:[],gone:[],off:false};save();wait('Opening the board…');
+  try{await libs()}catch(e){return fail('Could not load the board. Check the internet connection.')}
+  await room(H.code);const url=new URL(location.href);url.search='';url.hash='board='+H.code;known=null;
+  box.innerHTML=`<div class="panel bd-top"><div class="bd-qr"></div><div class="bd-info"><div class="muted">Scan with your phone camera, or open this chapter, go to this section and type</div><div class="bd-code">${H.code}</div><div class="bd-st">○ connecting…</div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="bdFull">⛶ Full screen</button><button class="btn" id="bdOff"></button><button class="btn" id="bdCsv">⬇ Download (Excel)</button><button class="btn danger" id="bdNew">New board</button></div></div><div style="text-align:center"><div class="bd-code" id="bdN">0</div><div class="muted">notes</div></div></div><div class="bd-wall"></div>`;
+  const c=qrcode(0,'M');c.addData(url.href);c.make();q('.bd-qr').innerHTML=c.createSvgTag(5,1);
+  if(!box.requestFullscreen)q('#bdFull').hidden=true;q('#bdFull').onclick=()=>document.fullscreenElement?document.exitFullscreen():box.requestFullscreen();
+  q('#bdOff').onclick=()=>{H.off=!H.off;hChange()};q('#bdCsv').onclick=csv;
+  q('#bdNew').onclick=async()=>{if(!confirm(`Start a new, empty board? The ${H.posts.length} notes on this board will be deleted. Download them first if you want to keep them.`))return;clearTimeout(hT);await pub('/h',{t:'closed'},true);SV('board8-host',null);setTimeout(()=>{drop();host()},400)};
+  q('.bd-wall').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;const p=H.posts.find(x=>x.k===b.dataset.del);if(p&&confirm(`Delete the note "${p.d}" by ${p.nm}?`)){H.posts=H.posts.filter(x=>x!==p);H.gone.push(p.k);hChange()}};
+  hDraw();BROKERS.forEach(u=>open1(u,'/p',hMsg,hPub));setTimeout(()=>{if(H&&!clis.some(c=>c.connected))st('✘ Cannot reach the board server from this network. Try a phone hotspot.')},12000)}
+function hDraw(){const w=q('.bd-wall');if(!w)return;q('#bdN').textContent=H.posts.length;q('#bdOff').textContent=H.off?'▶ Allow posting':'⏸ Pause posting';
+  if(!H.posts.length){known=known||new Set();w.innerHTML='<p class="muted">No notes yet. They appear here as students post.</p>';return}
+  wall(w,[...H.posts].reverse(),p=>`<span>♥ ${p.likes.length}</span><button data-del="${esc(p.k)}" aria-label="Delete this note">✕</button>`)}
+function hMsg(m){if(!H||typeof m.id!=='string'||typeof m.k!=='string'||!/^[A-Z2-9]{8,16}$/.test(m.k)||!/^[A-Z2-9]{8,16}$/.test(m.id))return;const p=H.posts.find(x=>x.k===m.k);
+  if(m.t==='like'){if(!p||p.id===m.id)return;const has=p.likes.includes(m.id);if(!!m.on===has)return;p.likes=has?p.likes.filter(x=>x!==m.id):[...p.likes,m.id];return hChange()}
+  if(H.off)return;
+  if(m.t==='del'){if(p&&p.id===m.id){H.posts=H.posts.filter(x=>x!==p);H.gone.push(p.k);hChange()}return}
+  if(m.t==='post'){const o={};for(const f in LEN)o[f]=cl(m[f],LEN[f]);if(!o.nm||!o.d||!o.s||H.gone.includes(m.k))return hPub();
+    if(p){if(p.id===m.id){Object.assign(p,o);hChange()}return}
+    if(H.posts.length>=MAXP||H.posts.filter(x=>x.id===m.id).length>=MINE)return hPub();H.posts.push({k:m.k,id:m.id,...o,likes:[],at:Date.now()});hChange()}}
+function csv(){const f=v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+  const rows=[['Time','Name','Device or process','Sensor','To catch','Likes'],...H.posts.map(p=>[new Date(p.at).toLocaleString('en-GB').replace(',',''),p.nm,p.d,p.s,p.w,p.likes.length])];
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(f).join(',')).join('\r\n')],{type:'text/csv'}));a.download='class-board-'+H.code+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+
+/* ===== Student ===== */
+let M=null,ST=null,pend={},edit=null,pT;
+function join(code){drop();const me=L('board8-me')||{};
+  box.innerHTML=`<div class="panel bd-form" style="max-width:480px"><h3 style="margin:0">Join the class board</h3><label>Board code<input class="code" id="bdC" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234" value="${esc(code||me.code||'')}"></label><label>Your name <small>(first name or nickname, not your matric number)</small><input id="bdNm" maxlength="${LEN.nm}" autocomplete="off" value="${esc(me.nm||'')}"></label><div class="bd-err"></div><div class="row"><button class="btn primary" id="bdGo">Join ▶</button><button class="btn" id="bdBack">← Back</button></div></div>`;
+  q('#bdBack').onclick=()=>{if(/^#board=/.test(location.hash))history.replaceState(null,'',location.pathname);start()};
+  const go=()=>{const c=q('#bdC').value.toUpperCase().replace(/[^A-Z2-9]/g,''),n=cl(q('#bdNm').value,LEN.nm);if(c.length!==6){q('.bd-err').textContent='The code has 6 letters and numbers.';return}if(!n){q('.bd-err').textContent='Please type your name.';return}
+    M=me.code===c&&me.nm===n&&me.id?me:{code:c,nm:n,id:rid(12),keys:[],liked:[]};SV('board8-me',M);student()};
+  q('#bdGo').onclick=go;q('#bdNm').onkeydown=e=>{if(e.key==='Enter')go()}}
+async function student(){wait('Joining the board…');ST=null;pend={};edit=null;known=null;try{await libs()}catch(e){return fail('Could not load the board. Check the internet connection.')}
+  await room(M.code);clearInterval(pT);let i=0;const tryB=()=>{const c=open1(BROKERS[i],'/h',sState,flush);setTimeout(()=>{if(!c.connected&&clis.includes(c)&&!ST){c.end(true);clis=clis.filter(x=>x!==c);if(++i<BROKERS.length)tryB();else fail('Cannot reach the board. Check your internet and try again.')}},8000)};tryB();
+  const c0=M.code;setTimeout(()=>{if(!ST&&M&&M.code===c0&&clis.some(c=>c.connected))fail('No board found with the code '+esc(c0)+'. Check the code on the projector.')},14000);pT=setInterval(flush,4000)}
+/* notes are sent again until the lecturer's board shows them */
+function flush(){if(ST&&ST.off)return;Object.values(pend).forEach(o=>pub('/p',o))}
+function sState(s){if(s.t==='closed'){clearInterval(pT);ST=s;return fail('The lecturer has closed this board.')}if(s.t!=='b'||!Array.isArray(s.p))return;const f=!ST;ST=s;
+  for(const k in pend){const o=pend[k],p=s.p.find(x=>x.k===k);
+    if(o.t==='post'&&((p&&p.d===o.d&&p.s===o.s&&p.w===o.w)||s.gone.includes(k))){delete pend[k];msg(p?'✔ Your note is on the board.':'This note was removed by the lecturer.')}
+    else if(o.t==='del'&&!p)delete pend[k]}
+  if(f)sPage();sDraw()}
+const msg=t=>{const e=q('#bdMsg');if(e)e.textContent=t};
+function sPage(){box.innerHTML=`<div class="panel bd-form"><div class="row" style="justify-content:space-between"><h3 style="margin:0" id="bdFt">Post your idea</h3><span class="bd-st">● connected</span></div>
+   <label>Device or process <small>(what do you want to monitor?)</small><input id="bdD" maxlength="${LEN.d}" autocomplete="off" placeholder="e.g. Lift motor"></label>
+   <label>Sensor <small>(what will you put on it?)</small><input id="bdS" maxlength="${LEN.s}" autocomplete="off" placeholder="e.g. Current transformer (CT)"></label>
+   <div class="chips" id="bdTip">${['CT (current)','Temperature probe','Vibration sensor','Level sensor','Humidity sensor','Gas sensor','Energy meter'].map(x=>`<button class="chip" type="button">${x}</button>`).join('')}</div>
+   <label>What fault or problem will it catch? <small>(optional)</small><textarea id="bdW" maxlength="${LEN.w}" placeholder="e.g. Overload"></textarea></label>
+   <div class="row" style="margin-top:12px"><button class="btn primary" id="bdPost">Post to the board</button><button class="btn" id="bdCan" hidden>Cancel</button><span class="muted">Posting as <b>${esc(M.nm)}</b></span></div><div class="fb" id="bdMsg" aria-live="polite"></div></div><div class="bd-wall"></div>`;
+  up();box.querySelectorAll('#bdTip .chip').forEach(b=>b.onclick=()=>{const s=q('#bdS'),v=s.value.trim();if(!v.includes(b.textContent))s.value=(v?v+', ':'').concat(b.textContent).slice(0,LEN.s)});
+  q('#bdCan').onclick=reset;q('#bdPost').onclick=()=>{const d=cl(q('#bdD').value,LEN.d),s=cl(q('#bdS').value,LEN.s),w=cl(q('#bdW').value,LEN.w);if(!d||!s)return msg('Please fill in the device and the sensor.');
+    if(!edit&&(M.keys.filter(k=>ST.p.some(p=>p.k===k)||pend[k]).length>=MINE))return msg(`You can post up to ${MINE} notes. Delete one first.`);if(!edit&&ST.p.length>=MAXP)return msg('The board is full.');
+    const k=edit||rid(12);if(!edit){M.keys.push(k);SV('board8-me',M)}pend[k]={t:'post',id:M.id,k,nm:M.nm,d,s,w};reset();msg('Sending… it appears as soon as the lecturer\'s board receives it.');flush()};
+  q('.bd-wall').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.closest('.bd-note').dataset.k,p=ST.p.find(x=>x.k===k);if(!p)return;
+    if(b.dataset.a==='like'){const on=!M.liked.includes(k);M.liked=on?[...M.liked,k]:M.liked.filter(x=>x!==k);SV('board8-me',M);pub('/p',{t:'like',id:M.id,k,on});p.n+=on?1:-1;sDraw()}
+    if(b.dataset.a==='edit'){edit=k;q('#bdD').value=p.d;q('#bdS').value=p.s;q('#bdW').value=p.w;q('#bdFt').textContent='Change your note';q('#bdPost').textContent='Save';q('#bdCan').hidden=false;q('#bdD').focus()}
+    if(b.dataset.a==='del'&&confirm('Delete your note?')){pend[k]={t:'del',id:M.id,k};flush()}}}
+function reset(){edit=null;['#bdD','#bdS','#bdW'].forEach(x=>q(x).value='');q('#bdFt').textContent='Post your idea';q('#bdPost').textContent='Post to the board';q('#bdCan').hidden=true;msg('')}
+function sDraw(){const w=q('.bd-wall');if(!w)return;q('#bdPost').disabled=!!ST.off;if(ST.off)msg('The lecturer has paused posting. You can still read and like the notes.');else if(/paused/.test(q('#bdMsg').textContent))msg('');
+  if(!ST.p.length){known=known||new Set();w.innerHTML='<p class="muted">No notes yet. Be the first!</p>';return}
+  wall(w,[...ST.p].reverse(),p=>M.keys.includes(p.k)?`<span>♥ ${p.n}</span>${ST.off?'':'<button data-a="edit">Edit</button><button data-a="del" aria-label="Delete your note">✕</button>'}`:`<button data-a="like" aria-pressed="${M.liked.includes(p.k)}" aria-label="Like">♥ ${p.n}</button>`)}
+
+start();
+const hs=()=>{const m=/^#board=([A-Z2-9]{6})$/i.exec(location.hash);if(!m)return;join(m[1].toUpperCase());const go=()=>box.closest('section').scrollIntoView({behavior:'instant'});go();setTimeout(go,600)};
+hs();addEventListener('hashchange',hs);
+})();
+</script>
+
 <!-- Phone remote (receiver). The same block is in every chapter and lab page and the homepage. -->
 <style>
 .rm-btn{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:30;padding:6px 12px;font-size:14px}
