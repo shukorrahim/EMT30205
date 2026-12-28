@@ -741,6 +741,8 @@ code{font:600 .92em Consolas,"Courier New",monospace;background:var(--panel2);pa
 .cdx>*,.dbx>*{min-width:0}
 .todo8{max-width:720px;margin:0 0 14px;padding-left:26px}.todo8 li{margin-bottom:6px}.todo8 li::marker{font-family:var(--cond);font-weight:600;color:var(--sel)}
 .lg8{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin-top:8px}.lg8 i{display:inline-block;width:22px;margin-right:6px;vertical-align:middle}.lg8 i.d{width:11px;height:11px;border-radius:50%}
+.lab8{font-family:var(--cond);font-weight:600;font-size:20px;margin:16px 0 4px}.lab8 span{font-size:16px;color:var(--ok);margin-left:8px}
+#dbQ .chip.ok8::before{content:"✓ ";font-weight:700}#dbQ .chip.ok8:not([aria-pressed="true"]){border-color:var(--ok);color:var(--ok)}
 .codebox{position:relative;max-height:560px;overflow-y:auto;background:#0D1317;color:#D6DEE4;border:4px solid var(--pipe);border-radius:6px;padding:10px 0;overflow-x:auto;font:14px/1.55 Consolas,"Courier New",monospace}
 .codebox div{white-space:pre;padding:0 12px;min-width:max-content;border-left:4px solid transparent}
 .codebox .c{color:#7FB98A}.codebox .k{color:#8FC1FF}.codebox .s{color:#F0C04A}
@@ -943,19 +945,34 @@ code{font:600 .92em Consolas,"Courier New",monospace;background:var(--panel2);pa
 <section class="topic" id="s5">
   <h2><span class="n">8.5</span>Build the dashboard</h2>
   <div class="key"><b>In one sentence</b>A good dashboard answers a <strong>question</strong>, so choose the question first and then the widget that answers it fastest.</div>
-  <div class="prose"><p>A cloud platform lets you drag gauges, charts and lamps onto a page. The hard part is choosing the right one. The five HMI design rules from <a href="chapter4.html">Chapter 4</a> still apply: colour for alarms only, values with units, and the same layout everywhere.</p></div>
+  <div class="prose"><p>A <b>widget</b> is one item on the dashboard: a gauge, a chart, a lamp or a table. A cloud platform lets you drag widgets onto a page. The hard part is choosing the right one. The five HMI design rules from <a href="chapter4.html">Chapter 4</a> still apply: colour for alarms only, values with units, and the same layout everywhere.</p></div>
   <h3>Match the widget to the question</h3>
-  <div class="prose"><p>Pick a question that the maintenance team asks, then try widgets until one answers it at a glance.</p></div>
+  <div class="prose"><p>The maintenance team has <b>six questions</b> about the pumps. Each question has <b>one best widget</b> that answers it at a glance.</p></div>
+  <div class="note"><b>Your goal:</b> find the best widget for all six questions.</div>
+  <ol class="todo8">
+    <li>Tap a <b>question</b>.</li>
+    <li>Tap the <b>widget</b> that you think answers it fastest. It appears on the dashboard screen.</li>
+    <li>Read the message under the screen. If it says ✘, try another widget.</li>
+    <li>When it says ✔, the question is solved. Go to the next question.</li>
+  </ol>
+  <h4 class="lab8">Questions <span id="dbN">0 of 6 solved</span></h4>
   <div class="chips" id="dbQ" role="group" aria-label="Question"></div>
   <div class="dbx">
-    <div class="dbw" id="dbW" role="group" aria-label="Widget"></div>
+    <div><h4 class="lab8" style="margin-top:0">Widgets</h4><div class="dbw" id="dbW" role="group" aria-label="Widget"></div></div>
     <div>
       <div class="hmi" style="margin-top:0"><div class="hmi-title"><b id="dbT">DASHBOARD</b><span class="meta">Pump house</span></div><svg viewBox="0 0 520 250" id="dbSvg" role="img" aria-label="The chosen widget with pump house data"></svg></div>
       <div class="say" id="dbSay" aria-live="polite"></div>
     </div>
   </div>
   <h3>Data can lie: check the axis and the time range</h3>
-  <div class="prose"><p>The same data can look calm or frightening. Change the axis and the time range of this chart and see how your opinion of the motor changes.</p></div>
+  <div class="prose"><p>This is the temperature of <b>one motor</b>. Its limit is <b>80 °C</b>. There are two pairs of buttons: one changes the <b>axis</b> (the numbers up the left side) and one changes the <b>time range</b>.</p></div>
+  <div class="note"><b>Your goal:</b> decide if this motor is healthy or if it needs maintenance.</div>
+  <ol class="todo8">
+    <li>Look at the first chart: axis 60–66 °C, last 24 hours. Does it look dangerous?</li>
+    <li>Press <b>Axis 0–100 °C</b>. It is the same data. Does it still look dangerous?</li>
+    <li>Now press <b>Last 30 days</b>. What can you see that the 24-hour chart did not show?</li>
+    <li>Decide: healthy, or needs maintenance? Then read the message under the chart.</li>
+  </ol>
   <div class="ctrl"><div class="seg" id="axY" role="group" aria-label="Axis"><button aria-pressed="true" data-v="z">Axis 60–66 °C</button><button aria-pressed="false" data-v="f">Axis 0–100 °C</button></div><div class="seg" id="axT" role="group" aria-label="Time range"><button aria-pressed="true" data-v="d">Last 24 hours</button><button aria-pressed="false" data-v="m">Last 30 days</button></div></div>
   <figure class="diagram scroll-x wide" style="margin:6px 0 0"><svg viewBox="0 0 900 240" id="axSvg" role="img" aria-label="Line chart of motor temperature"></svg></figure>
   <div class="pan-hint">↔ Swipe sideways to see the whole picture</div>
@@ -1373,7 +1390,7 @@ sorter($('#msSort'),$('#msFb'),[
     ['Which pump used the most energy?',[4],'Bars side by side make the comparison for you.'],
     ['What alarms came last night, and when?',[5],'A table keeps the order, the time and the words.'],
     ['What current do I write in the log sheet?',[1],'One exact value with its unit. A gauge gives only a rough value.']];
-  let q=0,w=1;const c=(s,o)=>T(g,s[0],s[1],s[2],o);
+  let q=0,w=1;const done=new Set();
   const D=[()=>{['P1','P2','P3'].forEach((p,i)=>{const on=i!==1;S('circle',{cx:110+i*150,cy:110,r:38,fill:on?'#3FB950':'#2A3843',stroke:'#8A99A6','stroke-width':4},g);T(g,110+i*150,118,on?'ON':'OFF',{'text-anchor':'middle','font-size':20,class:'lb'});T(g,110+i*150,180,p,{'text-anchor':'middle','font-size':22,class:'lb'})})},
     ()=>{S('rect',{x:110,y:50,width:300,height:150,rx:6,fill:'#000',stroke:'#34424D','stroke-width':2},g);T(g,130,80,'P3 current now',{'font-size':16,class:'dim'});T(g,260,160,'8.6 A',{'text-anchor':'middle','font-size':72,fill:'#7FE3FF',class:'lb'})},
     ()=>{const pt=(v,r)=>{const a=Math.PI*(1-v/120);return[260+r*Math.cos(a),200-r*Math.sin(a)]},arc=(a,b,col)=>{const p=pt(a,130),e=pt(b,130);S('path',{d:`M${p} A130,130 0 0 1 ${e}`,fill:'none',stroke:col,'stroke-width':28},g)};arc(0,70,'#3FB950');arc(70,80,'#F0C04A');arc(80,120,'#E5484D');
@@ -1384,9 +1401,9 @@ sorter($('#msSort'),$('#msFb'),[
   $('#dbQ').innerHTML=Q.map(x=>`<button class="chip" aria-pressed="false">${x[0]}</button>`).join('');$('#dbW').innerHTML=W.map(x=>`<button aria-pressed="false">${x[0]}</button>`).join('');
   const qb=$$('#dbQ .chip'),wb=$$('#dbW button');
   function draw(){press(qb,qb[q]);press(wb,w<0?null:wb[w]);g.innerHTML='';
-    if(w<0){$('#dbT').textContent='DASHBOARD';T(g,260,130,'Choose a widget',{'text-anchor':'middle','font-size':20,class:'dim'});$('#dbSay').innerHTML=`<b>${Q[q][0]}</b> Which widget shows this fastest?`;return}
-    $('#dbT').textContent=W[w][0].toUpperCase();D[w]();const ok=Q[q][1].includes(w);
-    $('#dbSay').innerHTML=ok?`<b style="color:var(--ok)">✔ Good choice.</b> ${Q[q][2]}`:`<b style="color:var(--alarm)">✘ Not the best.</b> This widget answers a different question: <b>${W[w][1]}</b> Try another one.`}
+    if(w<0){$('#dbT').textContent='DASHBOARD';T(g,260,130,'Step 2: tap a widget',{'text-anchor':'middle','font-size':20,class:'dim'});$('#dbSay').innerHTML=`<b>${Q[q][0]}</b> Now tap the widget that answers this fastest.`;return}
+    $('#dbT').textContent=W[w][0].toUpperCase();D[w]();const ok=Q[q][1].includes(w);if(ok){done.add(q);qb[q].classList.add('ok8');$('#dbN').textContent=done.size+' of 6 solved'+(done.size===6?' 🎉':'')}
+    $('#dbSay').innerHTML=ok?`<b style="color:var(--ok)">✔ Best choice.</b> ${Q[q][2]} ${done.size===6?'<b>All six solved!</b>':'Now tap the next question.'}`:`<b style="color:var(--alarm)">✘ Not the best.</b> This widget answers a different question: <b>${W[w][1]}</b> Try another one.`}
   qb.forEach((b,i)=>b.onclick=()=>{q=i;w=-1;draw()});wb.forEach((b,i)=>b.onclick=()=>{w=i;draw()});w=-1;draw()})();
 (function(){const g=$('#axSvg');let y='z',t='d';const r=rng(11);
   const d=[...Array(97)].map((_,i)=>63+Math.sin(i/14)*.9+(r()-.5)*.8),m=[...Array(97)].map((_,i)=>41+i/96*22+(r()-.5)*2);
@@ -1397,7 +1414,7 @@ sorter($('#msSort'),$('#msFb'),[
     T(g,70,226,t==='d'?'24 hours ago':'30 days ago',{'font-size':13,class:'dim'});T(g,880,226,'now',{'text-anchor':'end','font-size':13,class:'dim'});
     $$('#axY button')[0].textContent=t==='d'?'Axis 60–66 °C':'Axis 38–66 °C';
     $('#axSay').innerHTML=t==='d'?(y==='z'?'It looks wild! But read the axis: the temperature moves by only about 3 °C all day. The zoomed axis makes small changes look like big ones.':'Calm and flat, well under the 80 °C limit. With the full axis and the limit line you can see how much room is left.')
-      :(y==='z'?'Now a real problem appears. The motor has gone from about 41 °C to 63 °C in a month. The 24-hour chart could not show this.':'Even with the full axis, the slow climb is clear, and it is heading for the limit line. If it goes on like this, it will reach 80 °C in about three weeks. <b>Plan the cleaning now.</b>')}
+      :(y==='z'?'Now a real problem appears. The motor has gone from about 41 °C to 63 °C in a month. The 24-hour chart could not show this.':'Even with the full axis, the slow climb is clear, and it is heading for the limit line. If it goes on like this, it will reach 80 °C in about three weeks. <b>Answer: it needs maintenance. Plan it now, while the pump still works.</b>')}
   [['#axY',v=>y=v],['#axT',v=>t=v]].forEach(([s,f])=>{const b=$$(s+' button');b.forEach(x=>x.onclick=()=>{f(x.dataset.v);press(b,x);draw()})});draw()})();
 
 /* ===== 8.6 Alarm rule ===== */
