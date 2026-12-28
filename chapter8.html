@@ -562,13 +562,6 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:24px 0;font-size
 .ms-tog button[aria-pressed="true"] i::after{content:"✓"}
 .ms-svg-on{transition:opacity .4s}
 /* sorters */
-.sorter{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
-.sorter .it{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
-.sorter .it p{margin:0;font-size:16px}
-.sorter .it .row{gap:6px}
-.sorter .it.right{border-color:var(--ok);box-shadow:inset 4px 0 0 var(--ok)}
-.sorter .it.wrong{border-color:var(--alarm);box-shadow:inset 4px 0 0 var(--alarm)}
-.sorter .why{display:block;margin-top:0;font-size:14px;color:var(--ink2)}
 .fb.good{color:var(--ok)}
 /* 6.2 timeline */
 .tl{display:flex;gap:0;margin:12px 0;overflow-x:auto;padding-bottom:4px}
@@ -634,7 +627,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:24px 0;font-size
 /* 6.7 IoT vs IIoT */
 .vs td:first-child,.vs th:first-child{font-weight:600;width:22%}
 .vs tbody td:nth-child(2){background:var(--sel-soft)}
-@media (pointer:coarse){.sorter .it .chip,.scn .chip{min-height:44px}.tl button{min-height:64px}}
+@media (pointer:coarse){.scn .chip{min-height:44px}.tl button{min-height:64px}}
 .lp-spin{animation:rot .6s linear infinite}
 /* ===== Chapter 7 (IoT Architecture and Components) ===== */
 code{font:600 .92em Consolas,"Courier New",monospace;background:var(--panel2);padding:1px 5px;border-radius:3px}
@@ -1088,10 +1081,6 @@ code{font:600 .92em Consolas,"Courier New",monospace;background:var(--panel2);pa
     <div class="hmi-foot"><span class="alm step" id="siSay">Step 1: press SCADA: start pump.</span></div>
   </div>
   <div class="ana"><b>Analogy: the driver and the workshop</b>The PLC and SCADA are the driver, with hands on the wheel and a foot on the brake, reacting at once. IIoT is the workshop that reads the car's history and says "your brake pads will wear out next month". You want the workshop's advice, but you would never let it steer the car over the phone. <i>(Analogi: pemandu dan bengkel. PLC dan SCADA ialah pemandu, tangan di stereng dan kaki di brek, bertindak serta-merta. IIoT ialah bengkel yang membaca sejarah kereta dan berkata "pad brek anda akan haus bulan depan". Anda mahukan nasihat bengkel, tetapi anda tidak akan membenarkannya memandu kereta melalui telefon.)</i></div>
-  <h3>Who should do this job?</h3>
-  <div class="prose"><p>Here are <b>six jobs</b>. For each one, tap the system that should do it: <b>PLC and SCADA</b> or <b>IIoT</b>. Hint: ask "must it act at once, even without internet?" If yes, it is a job for PLC and SCADA.</p></div>
-  <div class="sorter" id="siSort"></div>
-  <div class="fb" id="siFb" aria-live="polite"></div>
   <h3>Five security habits</h3>
   <div class="prose"><p>Use this list whenever you connect a plant to the internet.</p></div>
   <div class="adv" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
@@ -1218,13 +1207,6 @@ const IC={
   lamp(g,x,y){const c=S('circle',{cx:x,cy:y,r:18,fill:'#5B6771',stroke:'#8A99A6','stroke-width':3},g);S('rect',{x:x-8,y:y+16,width:16,height:10,fill:'#8A99A6'},g);return c}
 };
 
-/* ===== Generic sorter ===== */
-function sorter(box,fb,items,opts){let right=0,done=0;
-  box.innerHTML=items.map((it,i)=>`<div class="it" data-i="${i}"><p>${it[0]}</p><div class="row">${opts.map((o,k)=>`<button class="chip" data-k="${k}">${o}</button>`).join('')}</div><div class="why" hidden></div></div>`).join('');
-  box.querySelectorAll('.it').forEach(d=>{const it=items[+d.dataset.i];d.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{if(d.dataset.done)return;d.dataset.done=1;done++;
-    const ok=+c.dataset.k===it[1];if(ok)right++;c.classList.add(ok?'right':'wrong');if(!ok)d.querySelector(`.chip[data-k="${it[1]}"]`).classList.add('right');
-    d.classList.add(ok?'right':'wrong');const w=d.querySelector('.why');w.hidden=false;w.innerHTML=(ok?'✔ ':'✘ ')+it[2];
-    fb.className='fb'+(done===items.length?(right===items.length?' good':''):'');fb.textContent=`${right} of ${done} right`+(done===items.length?(right===items.length?'. Perfect!':'. Read the notes under the red ones.'):'')})})}
 /* ===== Comparison table helper (tap a column to highlight it) ===== */
 function cmpTable(tab,cols,rows){
   tab.querySelector('thead').innerHTML='<tr><th></th>'+cols.map((c,i)=>`<th data-c="${i}">${c[0]}${c[1]?'<small>'+c[1]+'</small>':''}</th>`).join('')+'</tr>';
@@ -1550,13 +1532,6 @@ cmpTable($('#siTab'),[['PLC and SCADA','control'],['IIoT','monitoring and analys
     await mv([[700,130],[700,200],[660,230],[585,230]],600,'#FF5A52');if(!rw){say('<b>Blocked.</b> The gateway is read only, so it has no way to pass a command to the PLC. The attacker may see data, but cannot touch the pump.');return}
     await mv([[515,270],[515,298],[107,298],[107,260],[175,230],[260,230]],450,'#FF5A52');const was=run;run=false;draw();say(was?'<b>The pump stops.</b> The gateway passed the command to the PLC like any other. One stolen password has stopped the water supply.':'<b>The command reached the PLC.</b> The pump was already stopped, but the attacker could just as easily start it. Start it from SCADA and attack again.',true)});
   draw()})();
-sorter($('#siSort'),$('#siFb'),[
-  ['Stop the pump at once when the emergency button is pressed.',0,'Safety must act in milliseconds and must never wait for the internet. In fact, the emergency stop is hard-wired as well.'],
-  ['Compare the energy use of 40 pump houses across the state.',1,'Many sites and a long history: this is cloud work.'],
-  ['Keep the tank between 40 % and 80 % by starting and stopping the pump.',0,'A control loop belongs in the PLC, on site.'],
-  ['Notice that a bearing vibrates a little more each week.',1,'A slow trend over months. SCADA normally has no such sensor, and one wireless node can add it.'],
-  ['Prevent two pumps from starting at the same moment.',0,'This is an interlock, so it belongs in the PLC program.'],
-  ['Send the monthly report to the manager\'s phone.',1,'No hurry and no control. This is a perfect job for IIoT.']],['PLC and SCADA','IIoT']);
 
 /* ===== Jargon buster ===== */
 const JG=[['Condition monitoring','A fitness watch for machines','Measuring the health of equipment all the time while it runs.'],
