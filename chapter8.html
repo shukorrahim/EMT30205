@@ -731,8 +731,11 @@ code{font:600 .92em Consolas,"Courier New",monospace;background:var(--panel2);pa
 #eqInfo h3{margin:0 0 8px}
 #eqInfo table{width:100%}
 /* 8.3 wiring and program */
-#wrSvg .pt{transition:opacity .3s}
-#wrSvg.sel .pt:not(.on){opacity:.22}
+#wrSvg .pt{opacity:0;visibility:hidden;transform:translateX(-46px)}
+#wrSvg .pt.in{opacity:1;visibility:visible;transform:none;transition:opacity .7s,transform .7s ease-out}
+#wrSvg .hint{transition:opacity .4s}
+#wrPick .chip.done:not([aria-pressed="true"]){border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+#wrPick .chip.done:not([aria-pressed="true"])::before{content:"✓ ";color:var(--ok);font-weight:700}
 .cdx{display:grid;grid-template-columns:1fr;gap:14px;align-items:start}
 @media (min-width:900px){.cdx{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
 .cdx>*,.dbx>*{min-width:0}
@@ -871,15 +874,24 @@ code{font:600 .92em Consolas,"Courier New",monospace;background:var(--panel2);pa
 <section class="topic" id="s3">
   <h2><span class="n">8.3</span>Set up the sensor node</h2>
   <div class="key"><b>In one sentence</b>Setting up a node has two halves: <strong>wire</strong> the sensors safely to the ESP32, then <strong>program</strong> it to join the Wi-Fi, read the sensors and send the numbers.</div>
-  <div class="prose"><p>Our node uses an <b>ESP32</b>, the usual choice for a sensor node (<a href="chapter7.html#s3">7.3</a>). It has two sensors: a clip-on <b>current transformer</b> (CT) and a <b>DS18B20</b> temperature probe strapped to the motor body.</p></div>
+  <div class="prose"><p>Our node uses an <b>ESP32</b>, the usual choice for a sensor node (<a href="chapter7.html#s3">7.3</a>). It has three kinds of sensor, one for each kind of symptom in 8.2: three clip-on <b>current transformers</b> (CTs), one on each phase wire, a <b>DS18B20</b> temperature probe strapped to the motor body, and an <b>MPU6050</b> vibration sensor fixed to the bearing housing.</p></div>
+  <div class="scroll-x"><table class="cmp3 vs"><thead><tr><th>Fault from 8.2</th><th>Sensor that catches it</th><th>What it sees</th></tr></thead><tbody>
+    <tr><td>Overload</td><td>3 CTs</td><td>All three currents high</td></tr>
+    <tr><td>Lost phase</td><td>3 CTs</td><td>One current is zero, the other two high. One CT alone could miss it.</td></tr>
+    <tr><td>Dry running</td><td>3 CTs</td><td>All three currents too low</td></tr>
+    <tr><td>Blocked cooling fan</td><td>Temperature probe</td><td>Hot, but the current is normal</td></tr>
+    <tr><td>Worn bearing</td><td>Vibration sensor</td><td>Vibration high and growing</td></tr>
+  </tbody></table></div>
   <h3>The wiring</h3>
-  <div class="prose"><p>Tap a part to see what it does and the mistake people often make with it.</p></div>
+  <div class="prose"><p>Start with only the ESP32. <b>Tap a part and it comes out</b>, with its wires and an explanation of the mistake people often make with it.</p></div>
   <div class="chips" id="wrPick" role="group" aria-label="Part of the circuit"></div>
-  <figure class="diagram scroll-x wide" style="margin:6px 0 0"><svg viewBox="0 0 900 300" id="wrSvg" role="img" aria-label="A clip-on current transformer on one phase wire goes through a bias circuit to pin GPIO 34. A temperature probe goes to pin GPIO 4. A 5 volt supply powers the ESP32."></svg></figure>
+  <div class="row"><button class="btn primary" id="wrAll">Show all</button><button class="btn" id="wrNone">Start again</button></div>
+  <figure class="diagram scroll-x wide" style="margin:6px 0 0"><svg viewBox="0 0 900 370" id="wrSvg" role="img" aria-label="Three clip-on current transformers, one on each phase wire, go through bias circuits to pins GPIO 34, 35 and 32. A temperature probe goes to pin GPIO 4. A vibration sensor goes to pins GPIO 21 and GPIO 22. A 5 volt supply powers the ESP32."></svg></figure>
   <div class="pan-hint">↔ Swipe sideways to see the whole picture</div>
   <div class="say" id="wrSay" aria-live="polite"></div>
-  <div class="ask"><b>Safety first</b><br>The motor side is 400 V. Isolate, lock out, tag and test dead before opening a panel, and let only a competent person work on it. The node must stay on the low-voltage side: it touches the motor circuit only through the insulated clip-on CT and the insulated probe.</div>
+  <div class="ask"><b>Safety first</b><br>The motor side is 400 V. Isolate, lock out, tag and test dead before opening a panel, and let only a competent person work on it. The node must stay on the low-voltage side: it touches the motor circuit only through the insulated clip-on CTs, the insulated probe and the vibration sensor in its closed plastic case. Fit the vibration sensor with the motor stopped and locked out.</div>
   <h3>The program, line by line</h3>
+  <div class="note">To keep it short, this program reads only <b>one phase current</b> (L1) and the <b>temperature</b>. The other two CTs are read in the same way on pins 35 and 32. The vibration sensor needs its own library and a calculation from many quick samples, so it is not included here.</div>
   <div class="prose"><p>Every sensor-node program has the same shape. <code>setup()</code> runs <b>once</b> at power-up and gets everything ready. <code>loop()</code> then repeats <b>forever</b>: read, send, wait. Press <b>Next step</b> to run it, and watch the Serial Monitor, the window on your laptop where the ESP32 prints its messages. Then change a setting to a wrong one and run it again.</p></div>
   <div class="ctrl"><label>Wi-Fi password <select id="cdW"><option value="1">correct</option><option value="0">wrong</option></select></label><label>Channel key <select id="cdK"><option value="1">correct</option><option value="0">wrong</option></select></label><label>Wait <select id="cdD"><option value="5000">5 s</option><option value="20000" selected>20 s</option></select></label></div>
   <div class="cdx">
@@ -1248,29 +1260,39 @@ $('#jobList').innerHTML=[['#D35400','1 · Choose','What fault, what signal?','8.
 
 /* ===== 8.3 Wiring ===== */
 (function(){const g=$('#wrSvg');const P={};const grp=k=>P[k]=S('g',{class:'pt'},g);
-  let p=grp('ct');T(p,20,28,'Motor cable, one phase wire',{'font-size':14,class:'dim'});S('line',{x1:20,x2:200,y1:80,y2:80,stroke:'#8A4B1F','stroke-width':12},p);
-  S('rect',{x:82,y:44,width:56,height:72,rx:10,fill:'none',stroke:'#2F6FB5','stroke-width':14},p);S('line',{x1:20,x2:200,y1:80,y2:80,stroke:'#8A4B1F','stroke-width':12,'stroke-dasharray':'72 36 200'},p);
-  T(p,110,144,'Clip-on CT',{'text-anchor':'middle','font-size':16,class:'lb'});T(p,110,162,'30 A in → 1 V out',{'text-anchor':'middle','font-size':13,class:'dim'});
-  S('path',{d:'M145,100 H200 V70 H270',fill:'none',stroke:'var(--sel)','stroke-width':3},p);
-  p=grp('bias');S('rect',{x:270,y:30,width:170,height:88,rx:6,fill:'var(--panel)',stroke:'var(--pipe)','stroke-width':2},p);T(p,355,52,'Bias circuit',{'text-anchor':'middle','font-size':16,class:'lb'});
-  T(p,355,72,'2 × 10 kΩ + 10 µF',{'text-anchor':'middle','font-size':13});T(p,355,92,'lifts the signal to',{'text-anchor':'middle','font-size':13,class:'dim'});T(p,355,108,'the middle: 1.65 V',{'text-anchor':'middle','font-size':13,class:'dim'});
-  S('path',{d:'M440,74 H600',fill:'none',stroke:'var(--sel)','stroke-width':3},p);
-  p=grp('temp');S('rect',{x:30,y:222,width:90,height:18,rx:9,fill:'#8A99A6',stroke:'var(--pipe)'},p);S('path',{d:'M120,231 H350 M350,231 H540 V150 H600',fill:'none',stroke:'var(--ok)','stroke-width':3},p);
+  let p=grp('ct');T(p,20,24,'Motor cable: three phase wires',{'font-size':14,class:'dim'});
+  [['L1',50,'#8A4B1F',66],['L2',85,'#3A3F45',106],['L3',120,'#7D868E',146]].forEach(w=>{T(p,20,w[1]+5,w[0],{'font-size':14,class:'lb'});S('line',{x1:44,x2:200,y1:w[1],y2:w[1],stroke:w[2],'stroke-width':8},p);
+    S('rect',{x:w[3],y:w[1]-14,width:22,height:28,rx:6,fill:'none',stroke:'#2F6FB5','stroke-width':7},p);S('line',{x1:w[3]+6,x2:w[3]+30,y1:w[1],y2:w[1],stroke:w[2],'stroke-width':8},p)});
+  [[50,77,58],[85,117,85],[120,157,112]].forEach((w,i)=>S('path',{d:`M${w[1]},${w[0]+17} V${w[0]+23} H${222+i*12} V${w[2]} H270`,fill:'none',stroke:'var(--sel)','stroke-width':3},p));
+  T(p,20,162,'3 clip-on CTs',{'font-size':16,class:'lb'});T(p,20,180,'each: 30 A in → 1 V out',{'font-size':13,class:'dim'});
+  p=grp('bias');S('rect',{x:270,y:30,width:170,height:108,rx:6,fill:'var(--panel)',stroke:'var(--pipe)','stroke-width':2},p);T(p,355,54,'3 bias circuits',{'text-anchor':'middle','font-size':16,class:'lb'});
+  T(p,355,75,'each 2 × 10 kΩ + 10 µF',{'text-anchor':'middle','font-size':13});T(p,355,97,'lifts the signal to',{'text-anchor':'middle','font-size':13,class:'dim'});T(p,355,114,'the middle: 1.65 V',{'text-anchor':'middle','font-size':13,class:'dim'});
+  [58,85,112].forEach(y=>S('path',{d:`M440,${y} H600`,fill:'none',stroke:'var(--sel)','stroke-width':3},p));
+  p=grp('temp');S('rect',{x:30,y:222,width:90,height:18,rx:9,fill:'#8A99A6',stroke:'var(--pipe)'},p);S('path',{d:'M120,231 H350 M350,231 H540 V165 H600',fill:'none',stroke:'var(--ok)','stroke-width':3},p);
   T(p,30,212,'DS18B20 probe on the motor body',{'font-size':16,class:'lb'});T(p,30,262,'Sends the temperature as digital data',{'font-size':13,class:'dim'});
   S('rect',{x:398,y:180,width:14,height:34,fill:'var(--panel)',stroke:'var(--pipe)','stroke-width':2},p);S('path',{d:'M405,214 V231 M405,180 V166',stroke:'var(--pipe)','stroke-width':2},p);T(p,405,160,'3.3 V',{'text-anchor':'middle','font-size':13});T(p,420,202,'4.7 kΩ',{'font-size':13});
-  p=grp('esp');S('rect',{x:600,y:30,width:170,height:190,rx:8,fill:'#1F5130',stroke:'#3FB950','stroke-width':3},p);S('rect',{x:650,y:92,width:70,height:56,fill:'#111'},p);T(p,685,125,'ESP32',{'text-anchor':'middle','font-size':17,fill:'#fff',class:'lb'});
-  T(p,608,64,'GPIO 34 (analog)',{'font-size':13,fill:'#fff'});T(p,608,172,'GPIO 4 (digital)',{'font-size':13,fill:'#fff'});
+  p=grp('vib');S('rect',{x:30,y:300,width:110,height:44,rx:4,fill:'#1B3A66',stroke:'#5AA8FF','stroke-width':2},p);S('rect',{x:73,y:311,width:24,height:22,fill:'#111'},p);
+  S('path',{d:'M22,308 q-8,14 0,28 M12,304 q-11,18 0,36',fill:'none',stroke:'var(--warn)','stroke-width':3},p);T(p,30,290,'MPU6050 on the bearing housing',{'font-size':16,class:'lb'});T(p,30,362,'Senses shaking in 3 directions',{'font-size':13,class:'dim'});
+  S('path',{d:'M140,312 H558 V199 H600 M140,332 H574 V228 H600',fill:'none',stroke:'var(--warn)','stroke-width':3},p);T(p,300,306,'SDA (data)',{'font-size':13});T(p,300,349,'SCL (clock)',{'font-size':13});
+  p=grp('esp');S('rect',{x:600,y:30,width:170,height:220,rx:8,fill:'#1F5130',stroke:'#3FB950','stroke-width':3},p);S('rect',{x:698,y:72,width:62,height:56,fill:'#111'},p);T(p,729,106,'ESP32',{'text-anchor':'middle','font-size':17,fill:'#fff',class:'lb'});
+  [[62,'GPIO 34 (L1)'],[89,'GPIO 35 (L2)'],[116,'GPIO 32 (L3)']].forEach(l=>T(p,608,l[0],l[1],{'font-size':13,fill:'#fff'}));T(p,608,170,'GPIO 4 (digital)',{'font-size':13,fill:'#fff'});T(p,608,203,'GPIO 21 (SDA)',{'font-size':13,fill:'#fff'});T(p,608,232,'GPIO 22 (SCL)',{'font-size':13,fill:'#fff'});
   [0,1,2].forEach(i=>S('path',{d:`M${785+i*12},${70-i*10} a${14+i*10},${14+i*10} 0 0 1 0,${28+i*20}`,fill:'none',stroke:'var(--sel)','stroke-width':3},p));T(p,795,135,'Wi-Fi',{'font-size':14});
-  p=grp('pwr');S('rect',{x:625,y:250,width:120,height:36,rx:4,fill:'var(--panel)',stroke:'var(--pipe)','stroke-width':2},p);T(p,685,273,'5 V USB supply',{'text-anchor':'middle','font-size':14});S('line',{x1:685,x2:685,y1:250,y2:220,stroke:'var(--alarm)','stroke-width':3},p);
-  const I=[['ct','Clip-on CT','It clips round the wire and gives a small voltage that follows the current: 1 V for 30 A. No cutting, and no contact with 400 V. <b>Common mistake:</b> clipping it round the whole 3-core cable. The three currents cancel each other, and it reads almost zero. Clip it round <b>one</b> phase wire only.'],
-    ['bias','Bias circuit','The CT signal is AC, so it swings above <em>and below</em> zero, but an ESP32 pin accepts only 0 to 3.3 V. Two equal resistors make a 1.65 V middle point, so the wave now swings around 1.65 V. <b>Common mistake:</b> leaving it out, which cuts off half the wave and can damage the pin.'],
+  p=grp('pwr');S('rect',{x:625,y:290,width:120,height:36,rx:4,fill:'var(--panel)',stroke:'var(--pipe)','stroke-width':2},p);T(p,685,313,'5 V USB supply',{'text-anchor':'middle','font-size':14});S('line',{x1:685,x2:685,y1:290,y2:250,stroke:'var(--alarm)','stroke-width':3},p);
+  const I=[['ct','Clip-on CTs','Each one clips round its own phase wire and gives a small voltage that follows the current: 1 V for 30 A. No cutting, and no contact with 400 V. There are three because a motor that has lost a phase shows zero on one wire and high current on the other two. <b>Common mistake:</b> clipping one CT round the whole 3-core cable. The three currents cancel each other, and it reads almost zero. Each CT goes round <b>one</b> phase wire only.'],
+    ['bias','Bias circuits','Each CT has its own. The CT signal is AC, so it swings above <em>and below</em> zero, but an ESP32 pin accepts only 0 to 3.3 V. Two equal resistors make a 1.65 V middle point, so the wave now swings around 1.65 V. <b>Common mistake:</b> leaving it out, which cuts off half the wave and can damage the pin.'],
     ['temp','Temperature probe','The DS18B20 measures by itself and sends a number, not a voltage. Its data wire needs a 4.7 kΩ resistor up to 3.3 V. <b>Common mistake:</b> a loose data wire. The program then reads <b>−127 °C</b>, which is the library\'s way of saying "no sensor found".'],
-    ['esp','ESP32','It reads both sensors, works out amps and degrees, and sends them by Wi-Fi. <b>Common mistake:</b> using an "ADC2" pin (such as GPIO 25) for the CT. Those pins cannot read analog signals while Wi-Fi is on. GPIO 32 to 39 are safe.'],
+    ['vib','Vibration sensor','The MPU6050 feels movement in three directions (X, Y and Z). It sends the numbers on two wires, <b>SDA</b> for data and <b>SCL</b> for the clock, called an <b>I²C</b> link, and it also needs 3.3 V and GND. A worn bearing makes the shaking grow week by week. <b>Common mistakes:</b> fixing it loosely, so it measures its own rattling (screw or glue it to the bearing housing), and using a long cable. I²C is made for short wires, so keep it under about 1 m and place the ESP32 near the motor.'],
+    ['esp','ESP32','It reads all the sensors, works out the values, and sends them by Wi-Fi. <b>Common mistake:</b> using an "ADC2" pin (such as GPIO 25) for the CT. Those pins cannot read analog signals while Wi-Fi is on. GPIO 32 to 39 are safe.'],
     ['pwr','Power supply','A good 5 V, 1 A supply. When the Wi-Fi radio transmits, the ESP32 pulls short bursts of up to about 0.5 A. <b>Common mistake:</b> a weak charger or a long, thin USB cable. The voltage drops and the board keeps restarting.']];
   $('#wrPick').innerHTML=I.map(i=>`<button class="chip" aria-pressed="false">${i[1]}</button>`).join('');const c=$$('#wrPick .chip');
-  const pick=i=>{press(c,c[i]);g.classList.add('sel');for(const k in P)P[k].classList.toggle('on',k===I[i][0]);$('#wrSay').innerHTML=`<b>${I[i][1]}.</b> ${I[i][2]}`};
+  const hint=T(g,300,150,'Tap a part: it comes out here',{'text-anchor':'middle','font-size':18,class:'dim hint'}),pan=g.closest('.scroll-x');
+  const mark=()=>{let n=0;I.forEach((x,i)=>{const on=P[x[0]].classList.contains('in');if(on)n++;c[i].classList.toggle('done',on)});hint.style.opacity=n>1?0:1;return n};
+  const pick=i=>{const k=I[i][0],isNew=!P[k].classList.contains('in');press(c,c[i]);P[k].classList.add('in');mark();$('#wrSay').innerHTML=`<b>${I[i][1]}.</b> ${I[i][2]}`;
+    if(isNew&&pan.scrollWidth>pan.clientWidth)pan.scrollTo({left:k==='esp'||k==='pwr'?pan.scrollWidth:k==='bias'?pan.scrollWidth*.25:0,behavior:'smooth'})};
   c.forEach((b,i)=>b.onclick=()=>pick(i));I.forEach((x,i)=>{P[x[0]].style.cursor='pointer';P[x[0]].onclick=()=>pick(i)});
-  $('#wrSay').innerHTML='Tap a part of the drawing or a button above it.'})();
+  $('#wrAll').onclick=()=>{press(c,null);I.forEach((x,i)=>setTimeout(()=>{P[x[0]].classList.add('in');mark()},reduce?0:i*350));$('#wrSay').innerHTML='The complete node. Tap any part to read about it again.'};
+  const none=()=>{press(c,null);for(const k in P)P[k].classList.toggle('in',k==='esp');mark();$('#wrSay').innerHTML='Only the ESP32 is here. Tap <b>Clip-on CTs</b> first, then add the other parts one by one.'};
+  $('#wrNone').onclick=none;none()})();
 
 /* ===== 8.3 Program ===== */
 (function(){const dly=()=>$('#cdD').value;
