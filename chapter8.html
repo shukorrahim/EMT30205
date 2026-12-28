@@ -1011,6 +1011,13 @@ code{font:600 .92em Consolas,"Courier New",monospace;background:var(--panel2);pa
 <section class="topic" id="s7">
   <h2><span class="n">8.7</span>Test it and find the fault</h2>
   <div class="key"><b>In one sentence</b>Before you trust the system, <strong>compare it with a good meter</strong>, and when it fails, <strong>follow the data stop by stop</strong> until you find where it goes wrong.</div>
+  <div class="prose"><p><b>What is this section about?</b> Your monitoring system for pump P3 is now built: the sensors, the ESP32, the cloud, the dashboard and the alarm. But can you trust it? A dashboard can look perfect and still show a <b>wrong number</b>, or an <b>old number</b> from yesterday. If the team believes it, they may stop a healthy motor, or miss a real fault.</p>
+  <p>So a technician does two jobs. <b>Before</b> the system is used, test it. <b>Later</b>, when something goes wrong, find the fault. You will do both here, in three parts:</p></div>
+  <ol class="todo8">
+    <li><b>Test 1: is the number right?</b> Compare the node with a good meter and correct it. This is called <b>calibration</b>.</li>
+    <li><b>Test 2: does it survive a bad day?</b> See what should happen when the Wi-Fi, the power or a sensor fails.</li>
+    <li><b>Fault-finding trainer.</b> The dashboard shows a problem. You run tests and find the cause.</li>
+  </ol>
   <h3>Test 1: is the number right?</h3>
   <div class="prose"><p>You put a good <b>clamp meter</b> next to the CT and compare the two at three loads. The clamp meter is correct. The node is wrong by about the same <em>percentage</em> each time, so one number in the program can fix it: the <b>calibration factor</b> (the <code>30</code> in <code>ct.current(34, 30)</code>).</p></div>
   <div class="note"><b>Your goal:</b> make the node agree with the clamp meter, with an error of <b>2 % or less</b> in all three rows.</div>
