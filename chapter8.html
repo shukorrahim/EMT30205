@@ -568,7 +568,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:24px 0;font-size
 .sorter .it .row{gap:6px}
 .sorter .it.right{border-color:var(--ok);box-shadow:inset 4px 0 0 var(--ok)}
 .sorter .it.wrong{border-color:var(--alarm);box-shadow:inset 4px 0 0 var(--alarm)}
-.sorter .why{font-size:14px;color:var(--ink2)}
+.sorter .why{display:block;margin-top:0;font-size:14px;color:var(--ink2)}
 .fb.good{color:var(--ok)}
 /* 6.2 timeline */
 .tl{display:flex;gap:0;margin:12px 0;overflow-x:auto;padding-bottom:4px}
@@ -750,7 +750,6 @@ code{font:600 .92em Consolas,"Courier New",monospace;background:var(--panel2);pa
 .codebox div.bad{background:#5A2326;border-left-color:#FF8A84}
 .serial{margin:0;padding:8px 12px;min-height:128px;max-height:190px;overflow:auto;font:14px/1.5 Consolas,"Courier New",monospace;color:#7FE3A0;white-space:pre-wrap;overflow-wrap:anywhere}
 .msg{background:#0D1317;color:#7FE3FF;border-radius:6px;padding:12px 14px;overflow-x:auto;font:14px/1.5 Consolas,"Courier New",monospace;margin:0 0 14px}
-#msSort p{font-family:Consolas,"Courier New",monospace;font-size:14px;overflow-wrap:anywhere}
 /* 8.5 dashboard */
 .dbx{display:grid;grid-template-columns:1fr;gap:14px;align-items:start;margin-top:8px}
 @media (min-width:860px){.dbx{grid-template-columns:220px minmax(0,1fr)}}
@@ -936,9 +935,6 @@ code{font:600 .92em Consolas,"Courier New",monospace;background:var(--panel2);pa
   <h3>What a good message looks like</h3>
   <div class="prose"><p>A number alone is useless a week later. Each reading should say <b>which device</b>, <b>what</b> was measured, the <b>value</b> with its <b>unit</b>, and <b>when</b>. Many systems write this in <b>JSON</b>, a simple text format of names and values:</p></div>
   <pre class="msg">{ "device": "P3", "time": "2026-12-28T09:15:00+08:00", "current_A": 8.6, "temp_C": 62.4 }</pre>
-  <div class="prose"><p>Here are six messages from different nodes. Read each one and check: does it have the <b>device</b>, the <b>value with its unit</b>, and a <b>correct time</b>, and does the value make sense? Then tap <b>Good message</b> or <b>Has a problem</b>.</p></div>
-  <div class="sorter" id="msSort"></div>
-  <div class="fb" id="msFb" aria-live="polite"></div>
 </section>
 
 <!-- 8.5 -->
@@ -991,10 +987,19 @@ code{font:600 .92em Consolas,"Courier New",monospace;background:var(--panel2);pa
     <div><b>Message</b>Say what, where, how bad and what to do: "P3 motor 86 °C, limit 80. Check the cooling fan."</div>
   </div>
   <h3>Tune the rule</h3>
-  <div class="prose"><p>This is one night of motor temperature. There is one short spike (a loose sensor wire), a noisy time near the limit, and then <b>one real fault</b> that starts at the dashed line. Your target: <b>no false messages, and the real fault reported within 15 minutes</b>.</p></div>
+  <div class="prose"><p>This is one night of motor temperature. There is one short spike (a loose sensor wire), a noisy time near the limit, and then <b>one real fault</b> that starts at the dashed line. The red line is your <b>limit</b>. Each ✉ is one message to your phone.</p></div>
+  <div class="note"><b>Your goal:</b> set the three sliders so that your phone gets <b>only one message</b>: for the real fault, within 15 minutes.</div>
+  <ol class="todo8">
+    <li>Look at the chart before you move anything. How many ✉ are there? Any ✉ before the dashed line is a <b>false</b> message.</li>
+    <li>Move <b>Deadband</b> to the right. The messages in the noisy time become fewer. Why?</li>
+    <li>Move <b>Delay</b> to the right, one minute at a time. When does the message from the short spike disappear?</li>
+    <li>Change the sliders a little more until all three checks under the chart show ✔.</li>
+    <li>Now move <b>Limit</b> to 95 °C. What happens to the real fault? Then move it back.</li>
+  </ol>
   <div class="ctrl"><label>Limit <input type="range" id="alL" min="70" max="95" step="1" value="80" style="width:130px"> <b id="alLv">80 °C</b></label><label>Delay <input type="range" id="alD" min="0" max="20" step="1" value="0" style="width:130px"> <b id="alDv">0 min</b></label><label>Deadband <input type="range" id="alB" min="0" max="10" step="1" value="0" style="width:130px"> <b id="alBv">0 °C</b></label></div>
   <figure class="diagram scroll-x wide" style="margin:6px 0 0"><svg viewBox="0 0 900 290" id="alSvg" role="img" aria-label="Motor temperature over one night with the alarm limit, the reset level and a marker for each message sent"></svg></figure>
   <div class="pan-hint">↔ Swipe sideways to see the whole picture</div>
+  <div class="lg8" id="alCk" style="margin-bottom:8px"></div>
   <div class="say" id="alSay" aria-live="polite"></div>
   <div class="ana"><b>Analogy: the shepherd boy who cried wolf</b>The boy shouted "Wolf!" for fun so many times that when a real wolf came, nobody ran to help. An alarm that shouts every night does the same thing to the maintenance team. <i>(Analogi: budak gembala dan serigala. Budak itu menjerit "Serigala!" untuk suka-suka begitu banyak kali sehingga apabila serigala sebenar datang, tiada siapa datang membantu. Penggera yang berbunyi setiap malam memberi kesan yang sama kepada pasukan penyelenggaraan.)</i></div>
 </section>
@@ -1004,11 +1009,18 @@ code{font:600 .92em Consolas,"Courier New",monospace;background:var(--panel2);pa
   <h2><span class="n">8.7</span>Test it and find the fault</h2>
   <div class="key"><b>In one sentence</b>Before you trust the system, <strong>compare it with a good meter</strong>, and when it fails, <strong>follow the data stop by stop</strong> until you find where it goes wrong.</div>
   <h3>Test 1: is the number right?</h3>
-  <div class="prose"><p>Put a calibrated clamp meter next to the CT and compare the two at several loads. If the node is wrong by the same <em>percentage</em> each time, correct the <b>calibration factor</b> in the program (the <code>30</code> in <code>ct.current(34, 30)</code>). Move the slider until every row is within 2 %.</p></div>
+  <div class="prose"><p>You put a good <b>clamp meter</b> next to the CT and compare the two at three loads. The clamp meter is correct. The node is wrong by about the same <em>percentage</em> each time, so one number in the program can fix it: the <b>calibration factor</b> (the <code>30</code> in <code>ct.current(34, 30)</code>).</p></div>
+  <div class="note"><b>Your goal:</b> make the node agree with the clamp meter, with an error of <b>2 % or less</b> in all three rows.</div>
+  <ol class="todo8">
+    <li>Look at the <b>Error</b> column. Does the node read too low or too high?</li>
+    <li>Move the <b>Calibration factor</b> slider and watch the column <b>Node shows</b>.</li>
+    <li>Stop when all three rows show ✔. Which factor will you write in the program?</li>
+  </ol>
   <div class="ctrl"><label>Calibration factor <input type="range" id="clF" min="25" max="40" step="0.1" value="30" style="width:220px"> <b id="clFv">30.0</b></label></div>
   <div class="scroll-x"><table class="cmp3" id="clTab"><thead><tr><th>Load</th><th>Clamp meter</th><th>Node shows</th><th>Error</th></tr></thead><tbody></tbody></table></div>
   <div class="fb" id="clFb" aria-live="polite"></div>
   <h3>Test 2: does it survive a bad day?</h3>
+  <div class="prose"><p>This table is a <b>checklist for a real system</b>, so there is nothing to press here. Do each action on the left on purpose, and check that the system does what the right side says.</p></div>
   <div class="scroll-x"><table class="cmp3 vs"><thead><tr><th>Do this on purpose</th><th>A good system should</th></tr></thead><tbody>
     <tr><td>Switch the router off for 10 minutes</td><td>Reconnect by itself, and send the readings it kept</td></tr>
     <tr><td>Pull the node's power and put it back</td><td>Start by itself, with no one pressing a button</td></tr>
@@ -1018,9 +1030,17 @@ code{font:600 .92em Consolas,"Courier New",monospace;background:var(--panel2);pa
   </tbody></table></div>
   <div class="note"><b>No news is not good news.</b> If a node dies, its last value stays on the dashboard and looks fine. Always show the time of the last reading, and raise an alarm when a node goes quiet.</div>
   <h3>Fault-finding trainer</h3>
-  <div class="prose"><p>The dashboard has a problem. Use the tests to find where the data stops or goes wrong, then name the cause. Try to use as few tests as you can.</p></div>
+  <div class="prose"><p>You are the technician. There are <b>six cases</b>, and each one has a different fault. The data travels from left to right: sensors, ESP32, Wi-Fi router, cloud, dashboard.</p></div>
+  <div class="note"><b>Your goal:</b> find the cause of all six faults, with as few tests as you can.</div>
+  <ol class="todo8">
+    <li>Read the <b>problem</b> at the top of the screen.</li>
+    <li>Press a <b>test</b> button. The result appears in the list, and the box you tested turns green (OK) or red (problem seen).</li>
+    <li>Run more tests until you know the <b>last healthy</b> stop and the <b>first bad</b> one. The fault is there or between them.</li>
+    <li>Under <b>What is the cause?</b>, tap your answer. If it says ✘, run another test.</li>
+    <li>When it says ✔, press <b>Next case</b>.</li>
+  </ol>
   <div class="hmi">
-    <div class="hmi-title"><b id="ftT">CASE 1 OF 6</b><span class="meta" id="ftS">0 solved</span></div>
+    <div class="hmi-title"><b id="ftT">CASE 1 OF 6</b><span class="meta" id="ftS">0 of 6 solved</span></div>
     <div class="hmi-foot"><span class="alm step" id="ftSym"></span></div>
     <div class="hmi-body scroll-x wide"><svg viewBox="0 0 900 170" id="ftSvg" role="img" aria-label="The path from the sensor to the dashboard, with test points"></svg></div>
     <div class="pan-hint">↔ Swipe sideways to see the whole picture</div>
@@ -1038,22 +1058,32 @@ code{font:600 .92em Consolas,"Courier New",monospace;background:var(--panel2);pa
 <section class="topic" id="s8">
   <h2><span class="n">8.8</span>Joining IoT to SCADA</h2>
   <div class="key"><b>In one sentence</b><strong>PLC and SCADA control</strong> the plant in real time inside its own network; <strong>IIoT watches and analyses</strong> from outside, and the safest way to join them is a gateway that only <strong>reads</strong>.</div>
-  <div class="prose"><p>Chapter 6 compared home IoT with industrial IIoT (<a href="chapter6.html#s7">6.7</a>). In a plant the next question is how IIoT works beside the SCADA system that is already there. Tap a column to highlight it.</p></div>
+  <div class="prose"><p>Chapter 6 compared home IoT with industrial IIoT (<a href="chapter6.html#s7">6.7</a>). In a plant the next question is how IIoT works beside the SCADA system that is already there. This table compares the two. Tap a <b>column heading</b> to highlight that side.</p></div>
   <div class="scroll-x"><table class="cmp3 vsx" id="siTab"><thead></thead><tbody></tbody></table></div>
   <h3>One plant, two systems</h3>
-  <div class="prose"><p>The gateway reads tags from the PLC (for example with Modbus TCP or OPC UA) and publishes them to the cloud with MQTT. Try the buttons. First cut the internet and start the pump from SCADA. Then let an attacker send STOP from the cloud, with the gateway in each mode.</p></div>
+  <div class="prose"><p>The gateway reads tags from the PLC (for example with Modbus TCP or OPC UA) and publishes them to the cloud with MQTT. The green box is inside the plant. The blue box is the internet.</p></div>
+  <div class="note"><b>Your goal:</b> find out two things. Does the pump still obey SCADA when the internet is down? And which gateway setting stops an attacker?</div>
+  <ol class="todo8">
+    <li>Press <b>SCADA: start pump</b>. Follow the dot: SCADA, PLC, pump, then the gateway and the phone. Always wait until the dot stops before you press the next button.</li>
+    <li>Press <b>Internet: UP</b> to cut the internet. Then press <b>SCADA: stop pump</b>. Does the pump still obey? What does the phone show?</li>
+    <li>Press <b>Internet: DOWN</b> to bring the internet back, and start the pump again.</li>
+    <li>Press <b>Attacker: send STOP</b> while the gateway is <b>READ ONLY</b>. Does the pump stop?</li>
+    <li>Press <b>Gateway: READ ONLY</b> to change it to <b>READ AND WRITE</b>, and attack again. What is different?</li>
+  </ol>
   <div class="hmi">
     <div class="hmi-title"><b>PUMP HOUSE · CONTROL AND MONITORING</b><span class="meta"><span class="clk">--:--:--</span></span></div>
     <div class="hmi-body scroll-x wide"><svg viewBox="0 0 960 330" id="siSvg" role="img" aria-label="On the left the control network with pump, PLC and SCADA. In the middle a gateway and firewall. On the right the cloud, a phone and an attacker."></svg></div>
     <div class="pan-hint">↔ Swipe sideways to see the whole picture</div>
     <div class="ctl"><button class="hbtn go" id="siRun">SCADA: start pump</button><button class="hbtn" id="siNet" aria-pressed="true">Internet: UP</button><button class="hbtn" id="siMode" aria-pressed="false">Gateway: READ ONLY</button><button class="hbtn red" id="siHack">Attacker: send STOP</button></div>
-    <div class="hmi-foot"><span class="alm step" id="siSay">Press a button.</span></div>
+    <div class="hmi-foot"><span class="alm step" id="siSay">Step 1: press SCADA: start pump.</span></div>
   </div>
   <div class="ana"><b>Analogy: the driver and the workshop</b>The PLC and SCADA are the driver, with hands on the wheel and a foot on the brake, reacting at once. IIoT is the workshop that reads the car's history and says "your brake pads will wear out next month". You want the workshop's advice, but you would never let it steer the car over the phone. <i>(Analogi: pemandu dan bengkel. PLC dan SCADA ialah pemandu, tangan di stereng dan kaki di brek, bertindak serta-merta. IIoT ialah bengkel yang membaca sejarah kereta dan berkata "pad brek anda akan haus bulan depan". Anda mahukan nasihat bengkel, tetapi anda tidak akan membenarkannya memandu kereta melalui telefon.)</i></div>
   <h3>Who should do this job?</h3>
+  <div class="prose"><p>Here are <b>six jobs</b>. For each one, tap the system that should do it: <b>PLC and SCADA</b> or <b>IIoT</b>. Hint: ask "must it act at once, even without internet?" If yes, it is a job for PLC and SCADA.</p></div>
   <div class="sorter" id="siSort"></div>
   <div class="fb" id="siFb" aria-live="polite"></div>
   <h3>Five security habits</h3>
+  <div class="prose"><p>Use this list whenever you connect a plant to the internet.</p></div>
   <div class="adv" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
     <div><b>Separate networks</b>Keep IoT devices off the control network. Put a firewall between them.</div>
     <div><b>Read only</b>Let data flow out. Allow commands in only when there is a strong reason and a check on site.</div>
@@ -1373,13 +1403,6 @@ $('#jobList').innerHTML=[['#D35400','1 · Choose','What fault, what signal?','8.
        :iv<=4?'<b>Rule:</b> the interval is shorter than the jam (4 minutes), so at least one reading always lands inside it. '+(iv===2?'This is the longest setting on the slider that never misses: <b>goal reached!</b>':'This is safe, but do you need to send this often? Try one step to the right.'):hit?`But with ${iv} minutes between readings this was luck. Press <b>Try another day</b> a few times.`:`Move the slider to the left to send more often.`)}
   $('#smI').oninput=draw;$('#smNew').onclick=()=>{let q;do{q=6+Math.floor(Math.random()*104)+.5}while(Math.abs(q-j)<8);j=q;draw()};
   $('#smCh').onclick=()=>{ch=!ch;$('#smCh').setAttribute('aria-pressed',ch);$('#smCh').textContent='Send on change: '+(ch?'ON':'OFF');draw()};draw()})();
-sorter($('#msSort'),$('#msFb'),[
-  ['{"device":"P1", "time":"09:15 28-12-2026", "current_A":8.4}',0,'It has the device, the time, the name, the unit and the value.'],
-  ['{"value":8.4}',1,'8.4 what, from where, and when? Nobody can tell later.'],
-  ['{"device":"P2", "time":"09:15 28-12-2026", "temp":148}',1,'There is no unit. 148 °F is 64 °C, which is normal; 148 °C is a burning motor.'],
-  ['{"device":"P3", "time":"09:15 28-12-2026", "temp_C":-127}',1,'−127 °C is the "sensor not found" code. The node should send "sensor fault" instead of this number.'],
-  ['{"device":"P3", "time":"09:16 28-12-2026", "temp_C":62.4, "status":"ok"}',0,'Complete, and the status even says that the sensor is healthy.'],
-  ['{"device":"P1", "time":"00:03 01-01-1970", "current_A":8.5}',1,'The clock was never set: devices start counting from 1 January 1970. The ESP32 must fetch the time from the internet (NTP) first.']],['Good message','Has a problem']);
 
 /* ===== 8.5 Widgets ===== */
 (function(){const g=$('#dbSvg');
@@ -1432,8 +1455,9 @@ sorter($('#msSort'),$('#msFb'),[
     let on=false,run=0,A=[];D.forEach((v,i)=>{if(!on){run=v>=L?run+1:0;if(run>d){on=true;A.push(i);run=0}}else if(v<L-b){on=false;run=0}});
     M.innerHTML='';A.forEach(i=>{const c=i<F?'var(--warn)':'var(--alarm)';S('line',{x1:X(i),x2:X(i),y1:32,y2:Y(D[i]),stroke:c,'stroke-width':1.5},M);T(M,X(i),28,'✉',{'text-anchor':'middle','font-size':20,fill:c})});
     const f=A.filter(i=>i<F).length,re=A.filter(i=>i>=F),lag=re.length?re[0]-F:null,ex=re.length-1;
+    $('#alCk').innerHTML=[[!f,'No false messages'],[lag!==null&&lag<=15,'Real fault reported within 15 minutes'],[lag!==null&&!ex,'Only one message for the real fault']].map(c=>`<span><b style="color:var(--${c[0]?'ok':'alarm'})">${c[0]?'✔':'✘'}</b> ${c[1]}</span>`).join('');
     let h=`Messages this night: <b>${A.length}</b>. False: <b>${f}</b>. `+(lag===null?'<b style="color:var(--alarm)">The real fault was never reported.</b> ':`Real fault reported after <b>${lag} min</b>${ex>0?`, then repeated ${ex} more time${ex>1?'s':''}`:''}. `);
-    if(!f&&lag!==null&&lag<=15&&!ex)h+='<b style="color:var(--ok)">✔ Target met.</b> One message, for the real fault, in good time. This is a rule that people will trust.';
+    if(!f&&lag!==null&&lag<=15&&!ex)h+='<b style="color:var(--ok)">✔ Goal reached!</b> One message, for the real fault, in good time. This is a rule that people will trust.';
     else if(lag===null)h+='The limit is higher than the fault reached, or the delay is too long.';
     else if(f>6)h+='The value crosses the limit again and again while it hovers around it, and each time you get a message. Try a <b>deadband</b> and a <b>delay</b>.';
     else if(f)h+=d<3?'The short spike still gets through. Add a <b>delay</b> longer than the spike (3 minutes).':'The noisy time still raises an alarm. Try a slightly higher limit or a longer delay.';
@@ -1465,12 +1489,12 @@ sorter($('#msSort'),$('#msFb'),[
   let k=0,used,done,solved=new Set();const g=$('#ftSvg');
   const st=ST.map((n,i)=>{const x=20+i*178;if(i)S('line',{x1:x-30,x2:x,y1:80,y2:80,stroke:'#5AA8FF','stroke-width':3},g);const s=S('g',{class:'st'},g);S('rect',{x,y:35,width:148,height:90,rx:6},s);T(s,x+74,70,n,{'text-anchor':'middle','font-size':18,class:'lb'});s.r=T(s,x+74,100,'not tested',{'text-anchor':'middle','font-size':14,fill:'#8A99A6'});return s});
   $('#ftTests').innerHTML=TS.map((t,i)=>`<button class="hbtn" data-i="${i}">${t[0]}</button>`).join('');$('#ftAns').innerHTML=CA.map((c,i)=>`<button class="chip" data-i="${i}">${c}</button>`).join('');
-  function load(){used=[];done=false;$('#ftT').textContent=`CASE ${k+1} OF ${C.length}`;$('#ftSym').textContent='Problem: '+C[k].s;$('#ftLog').innerHTML='<li>Choose a test.</li>';$('#ftSay').innerHTML='';
+  function load(){used=[];done=false;$('#ftT').textContent=`CASE ${k+1} OF ${C.length}`;$('#ftSym').textContent='Problem: '+C[k].s;$('#ftLog').innerHTML='<li>Step 2: press a test button above.</li>';$('#ftSay').innerHTML='';
     st.forEach(s=>{s.setAttribute('class','st');s.r.textContent='not tested';s.r.style.fill='#8A99A6'});$$('#ftTests .hbtn').forEach(b=>b.classList.remove('used'));$$('#ftAns .chip').forEach(b=>b.classList.remove('right','wrong'))}
   $$('#ftTests .hbtn').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(used.includes(i))return;if(!used.length)$('#ftLog').innerHTML='';used.push(i);b.classList.add('used');const r=C[k].t[i],q=st[k===3&&i===2?3:TS[i][1]];
     $('#ftLog').insertAdjacentHTML('beforeend',`<li class="${r[1]?'k':'a'}">${used.length}. ${esc(TS[i][0])} → ${esc(r[0])}</li>`);$('#ftLog').scrollTop=1e4;
     const bad=!r[1]||q.classList.contains('bad');q.setAttribute('class','st '+(bad?'bad':'good'));q.r.textContent=bad?'✘ problem seen':(i===0?'✔ motor is fine':'✔ OK');q.r.style.fill=bad?'#FF8A84':'#7FE3A0'});
-  $$('#ftAns .chip').forEach(b=>b.onclick=()=>{if(done)return;const i=+b.dataset.i;if(i===C[k].a){done=true;solved.add(k);b.classList.add('right');$('#ftS').textContent=solved.size+' solved';
+  $$('#ftAns .chip').forEach(b=>b.onclick=()=>{if(done)return;const i=+b.dataset.i;if(i===C[k].a){done=true;solved.add(k);b.classList.add('right');$('#ftS').textContent=solved.size+' of 6 solved'+(solved.size===6?' 🎉':'');
       $('#ftSay').innerHTML=`<b style="color:var(--ok)">✔ Correct${used.length?`, after ${used.length} test${used.length>1?'s':''}`:', without any test. A lucky guess is not a diagnosis, so run the tests to prove it'}.</b> ${C[k].w}`}
     else{b.classList.add('wrong');$('#ftSay').innerHTML='<b style="color:var(--alarm)">✘ That does not explain it.</b> Run another test. Find the last stop that is healthy and the first one that is not.'}});
   $('#ftNext').onclick=()=>{k=(k+1)%C.length;load()};load()})();
